@@ -61,19 +61,16 @@ function imageResponse(request,bytes,headers){
   }
   return new Response(bytes,{headers:resHeaders});
 }
+const MAX_BODY=Math.ceil(MAX/3)*4+100;
+// Use one bounded JSON envelope. The production gateway and Node's local
+// Request need not expose binary streams or custom headers in the same way.
 async function receive(request){
-  const declared=Number(request.headers.get('content-length'));
-  if(declared>MAX||declared<0||!Number.isInteger(declared))throw Error('size');
-  if(!request.body)throw Error('missing');
-  const reader=request.body.getReader(),chunks=[];
-  let size=0;
-  while(true){
-    const {done,value}=await reader.read();if(done)break;
-    size+=value.byteLength;
-    if(size>MAX){await reader.cancel();throw Error('size')}
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks,size);
+  const text=await request.text();
+  if(text.length>MAX_BODY)throw Error('size');
+  const body=JSON.parse(text);
+  if(!body||typeof body.png!=='string'||typeof body.card!=='string'||
+     body.png.length>MAX_BODY||!/^iVBORw0KGgo[a-zA-Z0-9+/]+={0,2}$/.test(body.png))throw Error('payload');
+  return body;
 }
 async function serve({request,clientIp},getStore,now=Date.now){
   const origin=request.headers.get('origin')||'';
@@ -86,29 +83,31 @@ async function serve({request,clientIp},getStore,now=Date.now){
     if(method!=='OPTIONS'&&method!=='POST')return empty(405,{Allow:'OPTIONS, POST'});
     if(!ALLOW.has(origin))return empty(403);
     if(method==='OPTIONS')return empty(204,{'Access-Control-Allow-Methods':'POST, OPTIONS',
-      'Access-Control-Allow-Headers':'content-type, x-atlas-card','Access-Control-Max-Age':'600'});
-    if(request.headers.get('content-type')!=='image/png')return empty(415);
-    const card=/^([A-Z0-9_]{3,8})\.(\d{4})\.([01])$/.exec(request.headers.get('x-atlas-card')||'');
-    if(!card||!Object.hasOwn(marks,card[1])||+card[2]<2580||+card[2]>5120)return empty(400);
-    if(Number(request.headers.get('content-length'))>MAX)return empty(413);
+      'Access-Control-Allow-Headers':'content-type','Access-Control-Max-Age':'600'});
+    if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return empty(415);
+    if(Number(request.headers.get('content-length'))>MAX_BODY)return empty(413);
     if(limited(clientIp,now()))return empty(429,{'Retry-After':'60'});
-    let image;
-    try{
-      image=readPNG(await receive(request));
-      if(!match(image,marks[card[1]],+card[2]/10,card[3]==='1'))return empty(422);
-    }catch{return empty(400)}
+    let body,image;
+    try{body=await receive(request)}catch{return json(400,{error:'request'})}
+    const card=/^([A-Z0-9_]{3,8})\.(\d{4})\.([01])$/.exec(body.card);
+    if(!card||!Object.hasOwn(marks,card[1])||+card[2]<2580||+card[2]>5120)return json(400,{error:'card'});
+    try{image=readPNG(Buffer.from(body.png,'base64'))}catch{return json(400,{error:'png'})}
+    if(!match(image,marks[card[1]],+card[2]/10,card[3]==='1'))return json(422,{error:'base'});
+    let failure='storage';
     try{
       const store=getStore(),secret=randomBytes(32);
+      failure='prepare';
       const stamp=now(),expiry=stamp+TTL;
       const name=keyFor(expiry,secret);
       const data=encrypt(secret,name,image.bytes);
+      failure='write';
       await Promise.all([
         store.set(name,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),{cacheControl:cache}),
         sweep(store,stamp).catch(()=>{})
       ]);
       const path='/press/'+expiry+'-'+secret.toString('base64url')+'.png';
       return json(201,{path,validForMs:expiry-now()});
-    }catch{return json(503,{error:'store-unavailable'})}
+    }catch{return json(503,{error:failure})}
   }
   const item=routes.exec(pathname);
   if(!item)return empty(404);
