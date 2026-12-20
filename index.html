@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fcf8f5">
+<meta name="application-version" content="1.1.0">
 <meta name="description" content="AI 娘与枝江娱乐企划的 1,042 款表情。查找、复制透明 PNG，或下载整套离线图册。">
 <title>表情小铺 · AI 娘与枝江娱乐企划</title>
 <link id="favicon" rel="icon" href="data:,">
@@ -215,6 +216,45 @@ html:has(dialog[open]){overflow:hidden}
 @media(max-width:366px){.hero #art img#hero1{width:84%;left:5%}}
 .hero #art img[id]{height:84%;top:7%;bottom:auto;object-position:center center}
 @media(max-width:540px){.hero #art img[id]{height:82%;top:9%}}
+/* Native mobile long-press and file-sharing actions */
+.handset #viewer{padding-bottom:max(14px,env(safe-area-inset-bottom));max-height:94vh;max-height:94dvh;overflow-y:auto}
+.handset .openCard img,.handset #big img{-webkit-touch-callout:default;touch-action:auto;pointer-events:auto}
+.handset .help{display:none}
+.handset #viewer .stage{margin-bottom:5px}
+#sendHelp{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #f8d9df;background:#fff4f5;border-radius:14px;margin:7px 0 12px;padding:9px 12px;color:#7d304c;line-height:1.45}
+#sendTitle{display:block;font-size:14px}
+#sendNote{color:#795768;font-size:12px;margin-top:2px;line-height:1.45}
+#openPNG{font-weight:700;color:#b82551;font-size:13px;flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;min-height:40px}
+#openPNG .icon{width:15px;height:15px}
+.handset .action{gap:7px}
+.handset .action button{padding:0 4px;font-size:14px;min-width:0;gap:4px;min-height:44px}
+.handset .action button svg{width:16px;height:16px}
+.handset .copy{min-height:38px;min-width:40px}
+.handset #viewer .picture{width:min(calc(100% - 74px),33vh);width:min(calc(100% - 74px),33dvh)}
+.handset .wide button{font-size:13px;padding-inline:1px;line-height:33px}
+@media(max-width:382px){
+ .handset .action{gap:5px}
+ .handset .action button{font-size:13px;padding-inline:2px;gap:3px}
+ .handset .action button .icon{width:14px;height:14px}
+ .handset .wide button{font-size:12px}
+ #sendHelp{padding:8px 10px}
+ #sendTitle{font-size:13px}
+ #sendNote{font-size:11.5px}
+}
+@media(max-width:344px){
+ .handset .action button .icon{display:none}
+ .handset .wide button{font-size:11px}
+ .handset .action button{font-size:12.5px}
+}
+@media(max-height:690px){
+ .handset #viewer .picture{width:min(calc(100% - 74px),29vh)}
+ .handset #viewer .details{margin-bottom:6px}
+ .handset .action{margin:8px auto}
+ #sendHelp{margin:6px 0;padding-block:6px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .handset #viewer .picture{width:min(calc(100% - 74px),42vh)}
+}
 </style>
 </head>
 <body>
@@ -236,6 +276,7 @@ html:has(dialog[open]){overflow:hidden}
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3.6 11A8.5 8.5 0 1 1 5 17M3.5 4v7h6"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 2 2 0 0 1 1.4-3.4h2.5A3 3 0 0 0 21 11C21 6.7 17 3 12 3Z"/><path stroke-width="2.8" d="M7 12h.01M10 8h.01M15 8h.01"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8C13.8 9.2 14.8 10.2 22.2 12 14.8 13.8 13.8 14.8 12 22.2 10.2 14.8 9.2 13.8 1.8 12 9.2 10.2 10.2 9.2 12 1.8Z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9h-2"/></symbol>
 </defs></svg>
 
 <header class="top">
@@ -298,9 +339,13 @@ html:has(dialog[open]){overflow:hidden}
   <div class="picture" id="big"></div>
   <button class="round" id="next" aria-label="下一张"><svg class="icon"><use href="#i-arr"/></svg></button>
  </div>
+ <section id="sendHelp" aria-label="手机发图" hidden>
+  <div><strong id="sendTitle">长按上图发送或保存</strong><p id="sendNote" role="status" aria-live="polite"></p></div>
+  <a id="openPNG" target="_blank" rel="noopener noreferrer" hidden>打开原图<svg class="icon"><use href="#i-link"/></svg></a>
+ </section>
  <div class="details"><div><h2 id="name"></h2><div id="meta"></div></div><button id="favBig" class="round" aria-label="加入常用"><svg class="icon"><use href="#i-heart"/></svg></button></div>
  <div id="bigFormat" class="segment wide" aria-label="大图与复制格式"></div>
- <div class="action"><button id="copyBig" class="pink"><svg class="icon"><use href="#i-copy"/></svg>复制图片</button><button id="save" class="outline"><svg class="icon"><use href="#i-download"/></svg>保存 PNG</button></div>
+ <div class="action"><button id="copyBig" class="pink"><svg class="icon"><use href="#i-copy"/></svg>复制图片</button><button id="sharePNG" class="outline" hidden><svg class="icon"><use href="#i-share"/></svg>分享图片</button><button id="save" class="outline"><svg class="icon"><use href="#i-download"/></svg>保存 PNG</button></div>
  <div class="pathBar">
   <div class="smallLine"><span id="origin"></span><button class="linkBtn" id="copyPath">复制路径</button></div>
   <code id="filePath" dir="auto"></code>
@@ -474,21 +519,41 @@ function paint(box,r,f,full=false){
  releaseBox(box);const tick=box._tick;
  box.classList.remove('unavailable');box.classList.add('loading');box.dataset.state='loading';
  const img=node('img');img.alt=r.n+' · '+r.c;img.decoding='async';box.append(img);
- if(full){$('origin').textContent='正在读取图片';$('raw').href=rawBase+escaped(rel(r,f));$('localDir').hidden=true}
+ if(full){
+  $('origin').textContent='正在读取图片';$('raw').href=rawBase+escaped(rel(r,f));$('localDir').hidden=true;
+  if(onPhone&&$('sendHelp').dataset.state==='failed')phoneStatus('loading');
+  if(onPhone&&!loc&&!mount){
+   $('openPNG').href=hosted&&(f%2)?$('raw').href:toFile(rel(r,f));$('openPNG').hidden=false
+  }
+ }
  function fail(){
   if(box._tick!==tick)return;
   box.classList.remove('loading');box.classList.add('unavailable');box.dataset.state='failed';
   const msg=full?btn('failed','重试下载',()=>paint(box,r,f,true),'refresh'):node('span','failed');
   if(!full)msg.append(icon('refresh'));
   msg.append(document.createTextNode('点此重新加载'));box.replaceChildren(msg);
-  if(full)$('origin').textContent='本地未找到，联网后可重试'
+  if(full){
+   $('origin').textContent='本地未找到，联网后可重试';
+   if(onPhone){phoneStatus('failed');$('sharePNG').hidden=true;$('sharePNG').onclick=null}
+  }
  }
  acquire(r,f,full,!full).then(file=>{
   if(!box.isConnected||box._tick!==tick)return;
   let url=file.url;
-  if(file.blob){url=URL.createObjectURL(file.blob);visibleObjects.set(box,url)}
-  img.onload=()=>{if(box._tick!==tick)return;box.classList.remove('loading');box.dataset.state='ready';box.dataset.source=file.kind};
-  img.onerror=()=>{cache.delete(file.path);cache.delete(file.path+'|card');localPresence.delete(file.path);fail()};
+  const objectURL=()=>{const value=URL.createObjectURL(file.blob);visibleObjects.set(box,value);return value};
+  let direct=onPhone&&(full||chatWebView&&!loc)&&file.kind==='web'&&/^https?:/i.test(file.url);
+  if(direct){img.crossOrigin='anonymous';img.referrerPolicy='no-referrer'}
+  if(file.blob&&!direct)url=objectURL();
+  img.onload=()=>{
+   if(box._tick!==tick)return;
+   box.classList.remove('loading');box.dataset.state='ready';box.dataset.source=file.kind;
+   if(full)enablePhonePreview(file,url,r,f)
+  };
+  img.onerror=()=>{
+   if(box._tick!==tick)return;
+   if(direct&&file.blob){direct=false;url=objectURL();img.src=url;return}
+   cache.delete(file.path);cache.delete(file.path+'|card');localPresence.delete(file.path);fail()
+  };
   img.src=url;
   if(full){
    $('origin').textContent=statusText(file)+' · '+types[f];$('raw').href=file.url||url;
@@ -505,6 +570,142 @@ const obs=new IntersectionObserver(entries=>{
  }
 },{rootMargin:'175px 0px 230px'});
 
+
+// Keep the actual PNG URL available to the native press-and-hold menu.
+// No automatic clipboard reads, no account and no external sharing bridge.
+const ua=navigator.userAgent;
+const mobileUI=!!(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||
+ (navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches));
+const chatWebView=mobileUI&&/(?:MicroMessenger|wxwork|QQ\/|QQIntl\/|QQTheme\/|QQBuild\/|TIM\/|Qzone\/|WeChat|;\s*wv\b)/i.test(ua);
+const onPhone=mobileUI||chatWebView;
+document.documentElement.classList.toggle('handset',onPhone);
+document.documentElement.classList.toggle('inChat',chatWebView);
+let copySeq=0,previewPath='';
+function activePreview(path){
+ return $('viewer').open&&previewPath===path
+}
+function phoneStatus(state,desc){
+ const panel=$('sendHelp');
+ if(!onPhone)return;
+ panel.dataset.state=state;
+ $('sendTitle').textContent=state==='failed'?'暂时读不到图片':state==='loading'?'正在准备原图…':state==='sent'?'粘贴没图？长按上图':'长按上图发送或保存';
+ $('sendNote').textContent=desc||(
+  state==='loading'?'请稍等，或直接打开原图。':
+  state==='failed'?'请点上方重试，或直接打开原图。':
+  state==='blocked'?'这里无法直接复制图片。':
+  state==='retry'?'原图就绪后，可再点一次「复制图片」。':
+  state==='writing'?'正在请求复制图片…':
+  state==='sent'?'已尝试复制。长按可发送或保存。':
+  state==='timeout'?'浏览器未确认复制结果。':
+  '没有菜单？打开原图再长按。')
+}
+function beginPhonePreview(r,fmt){
+ previewPath=rel(r,fmt);
+ const share=$('sharePNG');share.hidden=true;share.onclick=null;share.disabled=false;
+ $('sendHelp').hidden=!onPhone;
+ if(!onPhone)return;
+ $('openPNG').hidden=true;
+ $('openPNG').removeAttribute('href');
+ phoneStatus('loading');
+ if(chatWebView)$('openPNG').removeAttribute('target')
+}
+function enablePhonePreview(file,url,r,fmt){
+ if(!onPhone||!activePreview(file.path))return;
+ const opener=$('openPNG');
+ opener.href=file.url||url;opener.hidden=false;
+ if(['loading','failed'].includes($('sendHelp').dataset.state))phoneStatus('ready');
+ const share=$('sharePNG');share.hidden=true;share.onclick=null;
+ if(!file.blob||typeof File!=='function'||!navigator.share||!navigator.canShare)return;
+ // Prepare the File now so share() is called directly during the next tap.
+ try{
+  const image=new File([file.blob],r.n+'_'+r.id+'_'+formats[fmt]+'.png',{type:'image/png'});
+  const data={files:[image]};
+  if(!navigator.canShare(data))return;
+  share.hidden=false;
+  share.onclick=async()=>{
+   if(!activePreview(file.path)||share.disabled)return;
+   share.disabled=true;
+   try{await navigator.share(data)}
+   catch(e){
+    if(e.name!=='AbortError'&&activePreview(file.path))phoneStatus('blocked','未能打开系统分享，请长按图片发送或保存。')
+   }finally{if(activePreview(file.path))share.disabled=false}
+  }
+ }catch{share.hidden=true}
+}
+function endPhonePreview(){
+ previewPath='';$('sharePNG').hidden=true;$('sharePNG').onclick=null;
+ $('openPNG').hidden=true;$('openPNG').removeAttribute('href')
+}
+function imageSheet(r,f,state){
+ const p=rel(r,f);
+ if(!$('viewer').open&&shown.includes(r))show(shown.indexOf(r),f);
+ if(onPhone&&activePreview(p)&&$('big').dataset.state!=='failed')phoneStatus(state)
+}
+function clipboardCapable(){
+ try{
+  return !!(window.isSecureContext&&navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'&&
+   (typeof ClipboardItem.supports!=='function'||ClipboardItem.supports('image/png')))
+ }catch{return false}
+}
+function writeImage(payload){
+ const item=new ClipboardItem({'image/png':payload});
+ return navigator.clipboard.write([item])
+}
+function resetCopyButton(button){
+ if(!button)return;
+ clearTimeout(button._ready);button.classList.remove('success');
+ button.replaceChildren(icon('copy'),document.createTextNode(button.id==='copyBig'?'复制图片':'复制'))
+}
+async function copyPNG(r,f,button,retried=false){
+ const p=rel(r,f),seq=++copySeq,fromPreview=!!$('viewer').open;
+ const current=()=>seq===copySeq&&((fromPreview||chatWebView)?activePreview(p):!$('viewer').open&&(!button||button.isConnected)&&currentFmt()===f);
+ clearTimeout(toastEnd);$('message').hidden=true;
+ resetCopyButton(button);
+ const cached=cache.get(p);
+ if(!clipboardCapable()){
+  imageSheet(r,f,'blocked');
+  if(!onPhone)notify('浏览器不支持一键复制，请右键或长按大图复制图片。',true);
+  return
+ }
+ if(!retried&&loc&&!mount&&cached?.kind==='local'){
+  if(onPhone)imageSheet(r,f,'blocked');else showGuide({r,f});
+  return
+ }
+ let issue=null,waiting=null,write;
+ try{
+  // Use a Blob during the gesture when available. For a cache miss, start
+  // write() immediately and defer only the PNG data, as WebKit requires.
+  let payload=cached?.blob;
+  if(!payload){
+   waiting=acquire(r,f,true).then(file=>{
+    if(!file.blob){issue='local';throw Error('local file access')}
+    return file.blob
+   },e=>{issue='image';throw e});
+   waiting.catch(()=>{});payload=waiting
+  }
+  write=writeImage(payload);
+  if(!write||typeof write.then!=='function')throw Error('missing write result')
+ }catch(e){write=Promise.reject(e)}
+ if(chatWebView||fromPreview&&onPhone)imageSheet(r,f,'writing');
+ const timer=setTimeout(()=>{if(current()&&!(onPhone&&$('viewer').open))notify('正在读取「'+r.c+'」的 '+types[f]+' 原图…')},550);
+ const uncertain=onPhone?setTimeout(()=>{
+  if(current()&&(!fromPreview||$('sendHelp').dataset.state==='writing'))imageSheet(r,f,'timeout')
+ },3500):null;
+ try{
+  await write;
+  if(!current())return;
+  if(onPhone){
+   if(activePreview(p)){if($('big').dataset.state!=='failed')phoneStatus('sent')}
+   else notify('已请求复制「'+r.c+'」。粘贴没图时，点开表情长按发送。')
+  }else{success(button);notify('已复制「'+r.c+'」 · '+types[f]+'，可以粘贴了')}
+ }catch(e){
+  if(!current())return;
+  if(issue==='local'&&!retried&&!onPhone){showGuide({r,f});return}
+  if(issue==='image'&&!onPhone){notify('暂时读不到这份原图，请检查网络或连接本地文件夹。',true);return}
+  imageSheet(r,f,waiting&&!issue&&e.name==='TypeError'?'retry':'blocked');
+  if(!onPhone)notify(retried?'已连接，请再点一次「复制图片」。':'浏览器限制了剪贴板，请允许复制或右键、长按大图复制。',true)
+ }finally{clearTimeout(timer);clearTimeout(uncertain)}
+}
 
 function updateMountUI(){
  $('conn').textContent=mount?'优先使用本地文件夹':loc?'优先读取同目录图片，缺图时联网查找':'按需加载 · 透明 PNG';
@@ -564,32 +765,6 @@ function success(button){
  button.replaceChildren(icon('check'),document.createTextNode('已复制'));button.classList.add('success');
  button._ready=setTimeout(()=>{button.replaceChildren(icon('copy'),document.createTextNode(button.dataset.base));button.classList.remove('success')},1400)
 }
-async function copyPNG(r,f,button,retried=false){
- const p=rel(r,f);
- clearTimeout(toastEnd);$('message').hidden=true;
- if(button){clearTimeout(button._ready);button.classList.remove('success');button.replaceChildren(icon('copy'),document.createTextNode(button.id==='copyBig'?'复制图片':'复制'))}
- if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined'||!isSecureContext){
-  if(!$('viewer').open)show(shown.indexOf(r),f);
-  notify('浏览器不支持一键复制，请右键或长按大图复制图片。',true);return
- }
- if(!retried&&loc&&!mount&&cache.get(p)?.kind==='local'){showGuide({r,f});return}
- let issue=null;
- const ready=acquire(r,f,true).then(file=>{
-  if(!file.blob){issue='local';throw Error('select directory')}
-  return file.blob
- },e=>{issue='image';throw e});
- ready.catch(()=>{});
- const timer=setTimeout(()=>notify('正在读取「'+r.c+'」的 '+types[f]+' 原图…'),550);
- try{
-  await navigator.clipboard.write([new ClipboardItem({'image/png':ready})]);
-  success(button);notify('已复制「'+r.c+'」 · '+types[f]+'，可以粘贴了')
- }catch(e){
-  if(issue==='local'&&!retried){showGuide({r,f});return}
-  if(issue==='image'){notify('暂时读不到这份原图，请检查网络或连接本地文件夹。',true);return}
-  if(!$('viewer').open&&shown.includes(r))show(shown.indexOf(r),f);
-  notify(retried?'已连接，请再点一次「复制图片」。':'浏览器限制了剪贴板，请允许复制或右键、长按大图复制。',true)
- }finally{clearTimeout(timer)}
-}
 async function savePNG(r,f,retried=false){
  try{
   const file=await acquire(r,f,true),a=node('a');
@@ -632,6 +807,7 @@ function display(index){
  if(!shown.length)return;
  cursor=(index+shown.length)%shown.length;
  const r=shown[cursor],p=rel(r,bigFmt);
+ beginPhonePreview(r,bigFmt);
  $('pos').textContent=count(cursor+1)+' / '+count(shown.length);
  $('name').textContent=r.c;
  $('meta').textContent=[r.n,r.t,r.v].join(' · ');
@@ -642,7 +818,7 @@ function display(index){
  $('prev').disabled=$('next').disabled=shown.length<2;
  favState($('favBig'),r);$('favBig').onclick=()=>toggleFav(r);
  $('copyBig').onclick=()=>copyPNG(r,bigFmt,$('copyBig'));$('save').onclick=()=>savePNG(r,bigFmt);
- clearTimeout($('copyBig')._ready);$('copyBig').classList.remove('success');$('copyBig').replaceChildren(icon('copy'),document.createTextNode('复制图片'));
+ resetCopyButton($('copyBig'));
  $('copyPath').onclick=async()=>{
   try{await navigator.clipboard.writeText(p);notify('已复制相对文件路径')}
   catch{const range=document.createRange();range.selectNodeContents($('filePath'));getSelection().removeAllRanges();getSelection().addRange(range);notify('路径已选中，请用复制快捷键。')}
@@ -655,7 +831,7 @@ function show(i,f=currentFmt()){
 }
 $('prev').onclick=()=>display(cursor-1);$('next').onclick=()=>display(cursor+1);
 $('close').onclick=()=>$('viewer').close();
-$('viewer').onclose=()=>{releaseBox($('big'));if(starred)draw(false)};
+$('viewer').onclose=()=>{if($('viewer').open)return;endPhonePreview();releaseBox($('big'));if(starred)draw(false)};
 $('viewer').onkeydown=e=>{
  if($('guide').open)return;
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();display(cursor+(e.key==='ArrowRight'?1:-1))}
