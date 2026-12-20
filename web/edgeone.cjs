@@ -1,4 +1,4 @@
-// Node 20+ · 仅处理当前仓库里已有的文件。构建时无需联网或安装依赖。
+// Node 20+ · 仅处理当前仓库里已有的文件。云端为临时取图函数安装锁定的官方存储 SDK。
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -91,6 +91,8 @@ assert(max <= 25000000 && [...pages.values()].every(x=>Buffer.byteLength(x)<=250
 // 仅在构建时复用不可变 PNG，避免在共享内存盘上多占一整份图库。
 // 普通本地构建仍写入独立副本，不会让输出目录中的编辑改到源文件。
 const ephemeral = root.startsWith('/dev/shm/repo/') || process.env.ATLAS_EPHEMERAL_CHECKOUT === '1';
+// 生成用于校验配字图的低分辨率比对数据，不把它放入静态站点。
+if (ephemeral && process.env.ATLAS_REPLAY !== '1') require('./press/build.cjs')(root,data);
 let linked=0;
 for (const [file,src] of images) {
   const target=path.join(dest,file);
