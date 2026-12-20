@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fcf8f5">
-<meta name="application-version" content="1.1.0">
+<meta name="application-version" content="1.1.1">
 <meta name="description" content="AI 娘与枝江娱乐企划的 1,042 款表情。查找、复制透明 PNG，或下载整套离线图册。">
 <title>表情小铺 · AI 娘与枝江娱乐企划</title>
 <link id="favicon" rel="icon" href="data:,">
@@ -255,6 +255,20 @@ html:has(dialog[open]){overflow:hidden}
 @media(orientation:landscape) and (max-height:520px){
  .handset #viewer .picture{width:min(calc(100% - 74px),42vh)}
 }
+/* Keep the direct-send instruction near the selected image size in Android QQ. */
+#directTip{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#fff0f3;color:#9e3053;border-radius:13px;margin:0 0 11px;line-height:1.45}
+#directTip b{font-size:13px;font-weight:650}
+#directTip .icon{width:16px;height:16px}
+#tipFormat{font-size:12px;color:#88435f;margin-left:auto;white-space:nowrap}
+.androidQQ .caption .copy{padding-inline:9px;min-width:51px;min-height:38px;font-size:12px;gap:4px}
+.androidQQ .caption .copy .icon{width:15px}
+@media(max-width:366px){
+ .androidQQ .caption .copy{min-width:40px;padding-inline:6px}
+ .androidQQ .caption .copy .icon{display:none}
+ #directTip{padding:8px 9px}
+ #directTip b{font-size:12px}
+ #tipFormat{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -325,6 +339,7 @@ html:has(dialog[open]){overflow:hidden}
     </div>
     <p id="scope" class="scope" hidden></p>
    </div>
+   <div id="directTip" hidden><svg class="icon"><use href="#i-share"/></svg><b>长按表情发送或保存</b><small id="tipFormat"></small></div>
    <div id="tray" class="grid" aria-label="表情列表"></div>
    <div id="empty" hidden><img id="emptyImg" alt=""><h3 id="why"></h3><p id="hint"></p><button class="pink" id="reset">看全部表情</button></div>
    <footer><span id="conn"></span><button class="linkBtn" id="connect"><svg class="icon"><use href="#i-folder"/></svg>连接本地文件夹</button><a class="linkBtn" href="https://github.com/secmon0201/emote-atlas" target="_blank" rel="noreferrer">GitHub ↗</a></footer>
@@ -537,7 +552,8 @@ function paint(box,r,f,full=false){
    if(onPhone){phoneStatus('failed');$('sharePNG').hidden=true;$('sharePNG').onclick=null}
   }
  }
- acquire(r,f,full,!full).then(file=>{
+ // In embedded chat browsers a long press sends the displayed file itself.
+ acquire(r,f,full,!full&&!chatWebView).then(file=>{
   if(!box.isConnected||box._tick!==tick)return;
   let url=file.url;
   const objectURL=()=>{const value=URL.createObjectURL(file.blob);visibleObjects.set(box,value);return value};
@@ -578,6 +594,37 @@ const mobileUI=!!(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mob
  (navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches));
 const chatWebView=mobileUI&&/(?:MicroMessenger|wxwork|QQ\/|QQIntl\/|QQTheme\/|QQBuild\/|TIM\/|Qzone\/|WeChat|;\s*wv\b)/i.test(ua);
 const onPhone=mobileUI||chatWebView;
+const androidQQ=/Android/i.test(ua)&&/\b(?:QQ|QQIntl|QQBuild|QQTheme|TIM|Qzone)\//i.test(ua)&&!/MicroMessenger|wxwork/i.test(ua);
+if(androidQQ){
+ document.documentElement.classList.add('androidQQ');
+ document.querySelector('.numbers').lastChild.textContent='长按表情发送或保存';
+ $('sizes').setAttribute('aria-label','列表长按和发图尺寸')
+}
+function updateDirectTip(){
+ $('directTip').hidden=!androidQQ||!shown.length;
+ $('tipFormat').textContent=types[currentFmt()]+' × '+(scale?512:240)
+}
+function actionLabel(r){
+ return (androidQQ?'发图 ':'复制 ')+r.n+' · '+r.c+' · '+types[currentFmt()]
+}
+function shareData(file,r,f){
+ if(!file?.blob||!onPhone||typeof File!=='function'||!navigator.share||!navigator.canShare)return null;
+ try{
+  const image=new File([file.blob],r.n+'_'+r.id+'_'+formats[f]+'.png',{type:'image/png'});
+  const data={files:[image]};
+  return navigator.canShare(data)?data:null
+ }catch{return null}
+}
+async function sendFromList(r,button){
+ if(button.disabled)return;
+ const f=currentFmt(),data=shareData(cache.get(rel(r,f)),r,f);
+ const preview=()=>{if(button.isConnected&&currentFmt()===f&&shown.includes(r)&&!$('viewer').open)show(shown.indexOf(r),f)};
+ if(!data){preview();return}
+ button.disabled=true;
+ try{await navigator.share(data)}
+ catch(e){if(e.name!=='AbortError')preview()}
+ finally{button.disabled=false}
+}
 document.documentElement.classList.toggle('handset',onPhone);
 document.documentElement.classList.toggle('inChat',chatWebView);
 let copySeq=0,previewPath='';
@@ -597,7 +644,7 @@ function phoneStatus(state,desc){
   state==='writing'?'正在请求复制图片…':
   state==='sent'?'已尝试复制。长按可发送或保存。':
   state==='timeout'?'浏览器未确认复制结果。':
-  '没有菜单？打开原图再长按。')
+  androidQQ?'QQ 里粘贴没图时，可以直接长按。':'没有菜单？打开原图再长按。')
 }
 function beginPhonePreview(r,fmt){
  previewPath=rel(r,fmt);
@@ -615,22 +662,18 @@ function enablePhonePreview(file,url,r,fmt){
  opener.href=file.url||url;opener.hidden=false;
  if(['loading','failed'].includes($('sendHelp').dataset.state))phoneStatus('ready');
  const share=$('sharePNG');share.hidden=true;share.onclick=null;
- if(!file.blob||typeof File!=='function'||!navigator.share||!navigator.canShare)return;
+ const data=shareData(file,r,fmt);
+ if(!data)return;
  // Prepare the File now so share() is called directly during the next tap.
- try{
-  const image=new File([file.blob],r.n+'_'+r.id+'_'+formats[fmt]+'.png',{type:'image/png'});
-  const data={files:[image]};
-  if(!navigator.canShare(data))return;
-  share.hidden=false;
-  share.onclick=async()=>{
+ share.hidden=false;
+ share.onclick=async()=>{
    if(!activePreview(file.path)||share.disabled)return;
    share.disabled=true;
    try{await navigator.share(data)}
    catch(e){
     if(e.name!=='AbortError'&&activePreview(file.path))phoneStatus('blocked','未能打开系统分享，请长按图片发送或保存。')
    }finally{if(activePreview(file.path))share.disabled=false}
-  }
- }catch{share.hidden=true}
+ }
 }
 function endPhonePreview(){
  previewPath='';$('sharePNG').hidden=true;$('sharePNG').onclick=null;
@@ -857,8 +900,8 @@ function card(r,index){
  const fav=btn('fav','常用',()=>toggleFav(r),'heart');fav.dataset.id=r.id;favState(fav,r);
  const line=node('div','caption'),text=btn('label',r.n+' · '+r.t+' · '+r.c,()=>show(index));
  text.append(node('b','',r.c),node('small','',r.n));
- const copy=btn('copy','复制 '+r.n+' · '+r.c+' · '+types[currentFmt()],()=>copyPNG(r,currentFmt(),copy),'copy');
- copy.append(document.createTextNode('复制'));line.append(text,copy);c.append(picture,fav,line);
+ const copy=btn('copy',actionLabel(r),()=>androidQQ?sendFromList(r,copy):copyPNG(r,currentFmt(),copy),androidQQ?'share':'copy');
+ copy.append(document.createTextNode(androidQQ?'发图':'复制'));line.append(text,copy);c.append(picture,fav,line);
  if(r.v==='旧稿')c.append(node('span','old','旧稿'));
  obs.observe(picture);return c
 }
@@ -939,6 +982,7 @@ function draw(top=false){
  for(const b of visibleObjects.keys())if(b!==$('big'))releaseBox(b);
  obs.disconnect();advance.disconnect();$('tray').replaceChildren();rendered=0;drawNo++;
  $('empty').hidden=!!shown.length;
+ updateDirectTip();
  if(!shown.length){
   const none=starred&&!stash.size;
   $('why').textContent=none?'还没有常用表情':'没找到这款表情';
@@ -956,24 +1000,27 @@ $('brand').onclick=()=>clearAll(true);
 $('reset').onclick=$('clear').onclick=()=>clearAll();
 $('who').onchange=()=>selectCast($('who').value);
 $('favs').onclick=()=>{clearTimeout(searchTimer);group=role='';starred=!starred;$('duo').value=$('version').value=$('q').value='';looks();draw(true)};
+function refreshCards(repaint){
+ if(repaint)drawNo++;
+ updateDirectTip();
+ for(const card of $('tray').querySelectorAll('.card')){
+  const r=byId.get(card.dataset.id),copy=card.querySelector('.copy'),box=card.querySelector('.openCard');
+  copy.title=actionLabel(r);copy.setAttribute('aria-label',copy.title);
+  if(!androidQQ)resetCopyButton(copy);
+  if(repaint&&box.childElementCount)paint(box,r,currentFmt())
+ }
+}
 for(const b of $('words').children)b.onclick=()=>{
  if(word===+b.dataset.word)return;
  word=+b.dataset.word;
  for(const s of $('words').children)s.setAttribute('aria-pressed',String(+s.dataset.word===word));
- drawNo++;
- for(const card of $('tray').querySelectorAll('.card')){
-  const r=byId.get(card.dataset.id),copy=card.querySelector('.copy'),box=card.querySelector('.openCard');
-  copy.title='复制 '+r.n+' · '+r.c+' · '+types[currentFmt()];copy.setAttribute('aria-label',copy.title);
-  if(box.childElementCount)paint(box,r,currentFmt())
- }
+ refreshCards(true)
 };
 for(const b of $('sizes').children)b.onclick=()=>{
+ if(scale===+b.dataset.size)return;
  scale=+b.dataset.size;
  for(const s of $('sizes').children)s.setAttribute('aria-pressed',String(+s.dataset.size===scale));
- for(const box of $('tray').querySelectorAll('.card')){
-  const r=byId.get(box.dataset.id),copy=box.querySelector('.copy');
-  copy.title='复制 '+r.n+' · '+r.c+' · '+types[currentFmt()];copy.setAttribute('aria-label',copy.title)
- }
+ refreshCards(chatWebView);
  notify('已选择 '+(scale?'512 × 512':'240 × 240')+' 原图')
 };
 $('duo').onchange=()=>{
