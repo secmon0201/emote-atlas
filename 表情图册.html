@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fcf8f5">
-<meta name="application-version" content="2.1.0">
+<meta name="application-version" content="2.2.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="AI 娘与枝江娱乐企划的 1,042 款表情。查找、复制透明 PNG，或下载整套离线图册。">
 <title>表情小铺 · AI 娘与枝江娱乐企划</title>
@@ -1078,6 +1078,33 @@ button,input,select,textarea,a{-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:0}
 main :is(a,button,select,summary,input,textarea){scroll-margin-top:calc(var(--top) + var(--safe-t) + 8px)}
 
+
+/* Inline caption matches keep the gallery's existing sizing and density. */
+.replyCard .replyFace{display:flex;align-items:center;justify-content:center;position:relative;min-height:0;aspect-ratio:1;margin:auto;padding:0;overflow:hidden}
+.replyCard .replyFace img{padding:5px 3px 0;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.replyCard .replyMark{pointer-events:none;color:var(--wine);background:var(--blush);font-size:11px}
+.replyCard .replyFace .storyWait{opacity:.78;word-break:break-all}
+.replyCard .copy:disabled{opacity:.42;cursor:default}
+.grid .replyFace{scroll-margin-block:calc(var(--top) + var(--safe-t) + 8px) 70px}
+.noNames .replyCard .replyFace img{padding:1px}
+@media(hover:hover){.replyCard .replyFace:not(:disabled):hover{background:var(--blush)}}
+
+#getPic{display:flex;align-items:center;justify-content:center;flex:1;height:46px;text-decoration:none;white-space:nowrap;padding-inline:10px}
+#getPic[aria-busy=true],#getPic[aria-disabled=true]{opacity:.65;pointer-events:none}
+#finished .saveActions{min-width:0}
+#finished #sharePic{padding-inline:10px;min-width:0}
+#finished #outputPic{display:block;-webkit-touch-callout:default;touch-action:auto;pointer-events:auto}
+#saveElsewhere{font-size:13px;text-align:center;margin-top:7px}
+#saveElsewhere summary{display:block;cursor:pointer;font-weight:600;color:var(--wine);list-style:none;line-height:1.45;padding:11px 0}
+#saveElsewhere summary::-webkit-details-marker{display:none}
+#saveElsewhere .hint{margin:2px 0 10px;font-size:13px;line-height:1.55}
+#saveElsewhere .outline{width:100%;font-size:14px}
+#saveElsewhere #draftTip{margin:8px 0 4px}
+#draftLink{margin:8px 0 0;width:100%;user-select:text;-webkit-user-select:text;border:1px solid var(--border);color:var(--txt);background:var(--soft);font-size:16px;border-radius:10px;padding:10px}
+.inChat #finishedHelp{text-align:center;line-height:1.55;margin:12px 0 0}
+.inChat #finished .applyRow{margin-top:10px}
+@media(max-width:554px){.inChat #finished #outputPic{width:min(100%,45dvh)}}
+@media(max-width:554px) and (max-height:690px){.inChat #finished #outputPic{width:min(100%,39dvh)}}
 </style>
 </head>
 <body>
@@ -1343,7 +1370,18 @@ main :is(a,button,select,summary,input,textarea){scroll-margin-top:calc(var(--to
  <select id="nineBg" aria-label="九宫格背景色"><option value="transparent">透明背景</option><option value="#ffffff">白色背景</option><option value="#fff0f5">樱花粉</option><option value="#ebf3ff">天空蓝</option></select></div>
  <div id="mosaicFoot"></div><button class="linkBtn" id="saveSet">收藏为一套组合</button></div>
 </dialog>
-<dialog class="sheet panel" id="finished" aria-label="保存作品"><div class="between"><h2>保存作品</h2><button class="round dismiss"></button></div><img id="outputPic" alt="导出的 PNG 图片"><p class="hint" id="finishedHelp">可以右键保存上图，图片只在本机生成。</p><div class="applyRow"><button class="pink" id="getPic">下载 PNG</button><button class="outline" id="sharePic">分享图片</button></div></dialog>
+<dialog class="sheet panel" id="finished" aria-label="保存作品"><div class="between"><h2>保存作品</h2><button class="round dismiss"></button></div><img id="outputPic" alt="导出的 PNG 图片"><p class="hint" id="finishedHelp" role="status">可以右键保存上图，图片只在本机生成。</p>
+ <div class="saveActions">
+  <div class="applyRow"><a class="pink" id="getPic" download>下载 PNG</a><button class="outline" id="sharePic">分享图片</button></div>
+  <details id="saveElsewhere" hidden>
+   <summary>保存失败？换浏览器下载</summary>
+   <p class="hint">复制配字链接，粘贴到手机浏览器的地址栏打开，就能下载这张图。链接里含有你写的字，请妥善保管。</p>
+   <button class="outline" id="copyDraft">复制配字链接</button>
+   <input id="draftLink" type="text" aria-label="配字链接" readonly inputmode="none" hidden>
+   <p class="hint" role="status" id="draftTip" hidden></p>
+  </details>
+ </div>
+</dialog>
 <dialog id="sceneBook" class="sheet panel" aria-label="场景包">
  <div class="between bookHead"><div><h2>场景包</h2><p class="hint">12 个聊天场景 · 108 句新台词</p></div><button class="round dismiss"></button></div>
  <div id="bookGrid"></div>
@@ -1415,7 +1453,7 @@ function notify(text,bad=false,undo=null){
 $('mark').src=$('favicon').href=ART.logo;$('emptyImg').src=ART.avatar['GLM'];
 const isBasic=r=>['黑金常服','草莓开衫','出道红黑','原皮'].includes(r.t);
 const isYear=r=>r.t.startsWith('2026')||r.t==='蓝白国风';
-const tags={'心宜':'fiona 心一','思诺':'gladys 思諾','嘉然':'嘉燃 然然 diana','贝拉':'贝拉 bella','乃琳':'eileen','千问':'qwen 通义','Seed':'seedance 即梦','GLM':'智谱 小狐狸','MiniMax':'海螺','Suno':'唱歌','Claude':'克劳德','文心一言':'文心','ChatGPT':'gpt 白龙','DeepSeek':'深度求索 鲸鱼','Gemini':'双子 双子座','Grok':'小恶魔','Kimi':'月之暗面'};
+const tags={'心宜':'fiona 心一','思诺':'gladys 思諾','嘉然':'嘉燃 然然 diana','贝拉':'贝拉 bella','乃琳':'eileen','千问':'qwen 通义','Seed':'seedance 即梦','GLM':'智谱 小狐狸','MiniMax':'海螺','Suno':'苏诺','Claude':'克劳德','文心一言':'文心','ChatGPT':'gpt 白龙','DeepSeek':'深度求索 鲸鱼','Gemini':'双子 双子座','Grok':'小恶魔','Kimi':'月之暗面'};
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 const aliases=r=>{
  const scene=scenes.find(s=>r.id.startsWith(s[1]+'_')||r.id.startsWith(s[2]+'_'));
@@ -1661,7 +1699,7 @@ function record(r){
 }
 function rememberQuery(){
  const query=$('q').value.trim();
- if(!settings.rememberRecent||!query||query.length>50||!shown.length)return;
+ if(!settings.rememberRecent||!query||query.length>50||!shown.length&&!inlineStory?.replies)return;
  searches=[query,...searches.filter(t=>norm(t)!==norm(query))].slice(0,8);storeHistory()
 }
 let focusedDialog=null;
@@ -2082,30 +2120,157 @@ for(const [symbols,meaning] of [
  ['😡😠💢','生气'],['😳🙈','害羞'],['🙄😑😐😶🤦','无语'],['🤔❓❔','疑惑'],['😱😮😲','震惊'],['🫠🪫','累'],
  ['🎉🎊','庆祝'],['🎁','礼物'],['🎤🎶🎵','唱歌'],['🎮','游戏'],['💻','编程'],['🌹💐','送花'],['👋','再见'],['😎','酷']
 ])for(const symbol of symbols)emojiTerms.set(symbol,meaning);
-function tokens(value){
- const out=[];
- const clean=Array.from(value.replace(/[\ufe0e\ufe0f\u200d\u{1f3fb}-\u{1f3ff}]/gu,''),c=>emojiTerms.has(c)?' '+emojiTerms.get(c)+' ':c).join('');
- for(let w of clean.trim().split(/\s+/).map(norm)){
-  if(!w)continue;
-  if(!literalCaptions.has(w)){
-   if(/^哈哈哈+$|^h{3,}$|^xswl$/.test(w))w='笑死';
-   if(/^呜呜呜+$|^555+$|^qwq$/.test(w))w='哭哭';
-   if(/^晚安[呀啊啦哦~]+$/.test(w))w='晚安';
-   if(/^早[哇啊呀~]+$/.test(w))w='早安';
-  }
-  if(literalCaptions.has(w)||byRoleAlias.has(w)||emotions.has(w)){out.push(w);continue}
-  const prefix=splits.find(p=>w.length>p.length&&w.startsWith(p)&&(!/^[a-z]+$/.test(p)||emotions.has(w.slice(p.length))||/[\u3400-\u9fff]/.test(w.slice(p.length))));
-  if(prefix){out.push(prefix,w.slice(prefix.length));continue}
-  out.push(w)
- }
- return unique(out)
+// Match whole chat utterances first. One stable ordered set of base images per
+// reading, shared by search, the filter preview and the collage picker.
+const chatIndex=new Map(),portraitSets=new Map();
+for(const [names,order,bases] of [["行吧 好吧 还行吧 行叭 好叭 行八 好八 行扒 好扒 行呗 好呗 行罢 好罢 行趴 好趴 成吧 好的吧 可以吧 那行吧 那好吧 那好叭 那行叭 行吧行吧 好吧好吧 好吧好吧好吧 也行吧 行的吧 也行 随你 随你吧 随便吧 都依你 听你的 听你的吧 依你 依你吧 就这样吧 就酱吧 那就这样吧 那就这样 那也行 算你赢了 败给你了 真拿你没办法 真拿你没辙 拗不过你 勉为其难 勉强同意 无奈同意 只能这样了 我还能说什么 你开心就好 你高兴就好 嗯行吧 彳亍 彳亍吧 xingba haoba 行把 好把 行8 好8 行拔 行伐 行咯 好咯 行了吧 行的叭 那就行吧 那行呗 那好呗 嗯好吧 好的叭 噢好吧 行啦行啦 那也行吧 行吧行吧行吧 还能咋办呢 行吧你赢了 行吧随你","G06_3 QQ02 A06 Y054_3 Y062_6 Y114_2 Y041_9 E01_1 Y074_2 Y084_3 Y041_7 F07_9 Y002_2 Y032_4","QQ02 Y002_2 Y014_6 Y014_1 Y024_3 Y023_2 Y032_4 Y034_1 A06 Y041_9 Y054_3 Y054_2 Y062_6 Y065_7 Y074_2 V004 Y084_3 V232 Y094_5 Y094_7 Y101_9 Y104_5 Y114_2 A20 E04_6 E04_1 D03_6 V187 V212 B05_3 F08_6 F05_9 G06_3 G01_4"],["我超 我艹 我草 我槽 我擦 我次奥 我糙 我焯 我抄 卧槽 卧草 卧艹 卧擦 卧糟 握草 握槽 哇槽 我靠 我kao 我勒个去 沃草 沃槽 挖槽 雾草 雾槽 窝草 窝槽 我去 我天 我的天 天啊 天呐 我滴天 我的妈 我的天哪 我的天啊 我的妈呀 妈耶 妈呀 天了噜 好家伙 好家火 不是吧 我嘞个豆 我勒个豆 我嘞个去 哇塞 哇噻 哇靠 我了个去 阿这也行 震撼我妈 大受震撼 震惊我一百年 震惊我一整年 目瞪口呆 逆天 逆了个天 竟然如此 没想到啊 瞳孔地震 woc wc wocao wochao wtf omg 我嘞个雷 我嘞个逗 我嘞个骚刚 我嘞个豆子 我勒个骚刚 我嘞个乖乖 我嘞个乖 卧去 卧靠 我滴个乖乖 我滴个亲娘 我的老天 我的老天爷 我的个天 我的天呐 哎我去 艾玛 哎呀妈呀 好家伙啊 窝趣 我趣 我曲 我屮 我了个槽 我勒个亲娘 我超我超 我焯我焯 震大惊 woccc wocc wow","QQ07 V215 Y024_2 Y061_7 Y084_2 V013 F04_6 Y054_4 E01_4 Y044_2 B03_4 D07_7 F06_6 Y033_6 Y094_2 Y003_5 G05_4 V242 E04_8 Y104_2 Y114_6 Y012_2","QQ07 QQ09 Y012_2 Y015_6 Y024_2 V242 V013 Y033_6 Y044_2 Y042_4 Y054_4 Y051_1 Y061_7 V223 Y071_8 Y072_1 Y084_2 Y081_4 Y094_2 Y094_6 Y104_2 Y102_4 Y114_6 Y111_5 E01_4 E04_8 D03_7 D07_7 B04_8 B03_4 F01_5 F06_6 V215 G04_5"],["离谱 太离谱 离大谱 离了个大谱 离谱了 这也行 这都行 这也可以 这合理吗 合理吗 不是哥们 啊这 啊这这这 啊这这 这这这 怎么可能 居然还有这种事 居然 还有这种事 还有这种操作 什么鬼 搞什么鬼 什么东西 啥玩意 啥情况 啥啊 啥玩意儿 真的假的啊 真假 你认真的嘛 你认真的吗 你确定吗 当真 真的吗 你没开玩笑吧 开玩笑吧 我没听错吧 不会吧 这河里吗 我不理解 大为震撼 真有你的 好炸裂 炸裂 抽象 太抽象 我请问呢 何意味 别太离谱 你别太离谱 这也太离谱了 太离谱了 有够离谱 多少有点离谱 简直离谱 就离谱 这什么鬼 这是什么鬼 这都可以 不是吧不是吧 我不信 我不敢相信 我不敢信 我没看错吧 这也能行 还能这样 还能这样啊 这科学吗 这合理么 你确定嘛 多冒昧啊 不是哥们儿 不是姐们 包真吗 没搞错吧 抽象啊 很难评 好难评 难评 这很难评","Y044_2 F04_6 Y054_4 V215 Y084_2 G01_2 F06_6 Y024_2 Y061_7 QQ09 Y033_6 F01_5 V024 Y034_2 Y074_3 QQ07 Y012_2"],["啥意思啊 这是啥 怎么了 怎么回事 咋了 咋回事 发生什么了 发生什么事了 啥事 这是怎么了 怎么回事啊 什么意思 这是什么意思 这是什么情况 为啥呀 为毛 为什么呢 你在说什么 没懂 我没懂 不太懂 没听懂 没看懂 我不懂 听不懂 看不懂 懵了 一脸懵 一脸懵逼 疑问 问号脸 你说什么 再说一遍 啊嘞 啊 啥呀","QQ09 F01_5 V215 F06_6 Y094_2 Y033_6 Y074_3 Y034_2 Y044_3 Y012_2 V196 Y073_2 V207 Y083_1"],["无语了 我无语 我真的无语 无语死了 无语住了 无话可说了 无语子 绝了啊 不知道说什么 无言以对 此刻无声 沉默了 整不会了 给我整不会了 我竟无言以对 笑不出来 尬住了 尴尬了啊 说不出话了 省略号 三个点 下头 无语凝噎 emmm emm 。。。 ...... 我真的会谢 我真会谢 会谢 我会谢 真的会谢 无话说了 真的栓q 哎呦喂 真无语了 有点无语 大无语 真不知道说啥 一整个无语住 你是真的行 大可不必","E04_6 Y044_6 G06_3 Y062_6 Y024_2 E01_9 Y014_6 E01_4 Y042_6 QQ11 Y034_2 B05_5"],["我服了 真服了 我真服了 我服 我真是服了 我也是服了 服辣 我醉了 我裂开了 裂开 我傻了 傻了 麻了 我麻了 人都麻了 心累 累觉不爱 我真没招了 没招了 够了 算了 算了吧 算了算了 我放弃 我放弃了 放弃吧 爱咋咋地 毁灭吧 随便 你随意 躺了 无所谓了 人傻了 真服气了 我真服气了 我服气 服气 服气了 服辽 服啦 你可真行 我是真的服了 彻底服了 算我输 我投降 认输 这下没招了 你赢了 我认输 认命了 能咋办呢 还能怎么办呢","Y062_6 Y042_6 G06_3 E04_6 Y044_6 QQ02 B05_5 QQ11 Y004_6 G03_8 Y015_3"],["对对对 你说得对 你说的对 啊对对对 啊对对 好的好的 你对 你对你对 你说啥就是啥 行行行 行行行行 嗯嗯好的 嗯嗯好 都行 随你怎么说 好好好好 对的对的 我信了 我信你个鬼 你很幽默 大聪明 呵呵哒 啊对对对啊 是是是是 对的呢 你说什么就是什么 是是是你说的都对 是的你说的对 哦这样啊 你说得都对","Y054_3 E03_6 Y004_2 QQ02 A06 Y062_6 V024 Y024_3 E01_1 Y074_2"],["欧了 欧克 欧凯 阔以 得嘞 好嘞 好滴 好哒 好的 好的呀 好噢 好哦 好喔 好呢 好呀 好啊 好哇 可 可行 没问题的 包的 包可以 稳的 妥 妥了 没毛病 必须的 行啊 行呀 行的 行行 可以的 可以啊 可以呀 没毛病啊 没啥问题 没问题 收到 收到咯 收到啦收到啦 已收到 收到收到啦 知道 知道啦 知道了 了解了 了解 收悉 明白 明白了 好说 没错 就这么定了 说定了 必须 滴滴 收到指令 好滴好滴 okk okayyy okok ojbk 好嘞收到 了解了解 欧了欧了 行哇 行滴 包可以的 没得问题 收到收到收到 好嘟好嘟","E01_2 V004 Y034_1 Y115_1 Y041_7 Y084_3 Y004_2 V214 Y104_5 G01_4 G08_9 Y075_8 Y041_8 Y014_2 B01_9 F02_2"],["哈哈笑 笑死 笑死我 笑死了 笑死我啦 我要笑死了 哈哈哈笑死 笑疯了 笑拉了 笑疯 笑不动了 太好笑 好好笑 乐死我了 乐了 乐疯了 绷不住了 笑嘻了 绷不住啦 蚌埠住了 蚌埠住 蚌不住了 崩不住了 笑喷 笑喷了啊 笑晕 绷不住咯 没绷住 给我笑的 笑发财了 逗死了 哈哈哈嗝 笑鼠 笑鼠了 乐子 把我笑死了 太逗了 根本忍不住 xswl 233 2333 乐 绷不住 真的绷不住 笑拥了 给爷整笑了 给我整笑了 救命笑死 笑啥呢 太搞笑了 给我笑麻了 哈哈哈哈哈哈哈哈 笑鼠我了 笑不活 妈呀笑死了 好好笑啊","Y094_4 E01_5 F05_1 F04_5 Y084_5 Y014_5 Y064_5 Y004_7 Y034_3 Y054_8 V072 Y102_6"],["偷笑 嘻嘻嘻 嘿嘿嘿 哈哈嗝 忍住不笑 忍不住笑 憋不住了 忍不住了啊 忍住了 不行了哈哈哈 我可没笑 笑而不语 嘿嘿嘿嘿","E01_3 Y061_8 Y104_3 Y114_5 F06_4 Y024_7 V038 V023 D03_2 V043"],["牛 牛啊 牛逼 牛批 牛哇 牛哔 太牛了 太牛逼了 牛掰 好牛 厉害了 太厉害了 厉害死了 好厉害 你太棒了 你真棒 牛的 棒棒哒 真厉害 好样的 做得好 干得漂亮 好棒啊 你真厉害呀 太棒 太强 太强啦 强啊 太帅了 不愧是你 神 这也太厉害了 秀 天秀 秀啊 神了 绝了 太绝了 封神 佩服佩服 大佬 666 6666 6 nb yyds 牛哇牛哇 你无敌了 你强 太强了吧 秀儿 好一个人才 绝绝子 厉害厉害 真不戳 你是懂的 我超牛 我超强 tql","B01_4 Y044_8 QQ14 Y004_4 QQ03 Y024_9 QQ01 Y112_7 Y004_9 Y101_2 D06_7"],["好诶 芜湖 芜呼 好欸 好耶耶耶 好耶好耶 好耶啊 太好了 太好啦 太开心了 高兴死了 开心死了 开心一下 开心开心 今天真开心 真好 好耶呀 耶耶耶 快乐加倍 哈皮 狂喜 狂喜乱舞 狂喜中 起飞咯 起飞了 赢啦 赢了赢了 好嗨 幸福死了 好激动 耶嘿 好耶耶 我超开心 太开心啦 超开心","Y084_4 D06_5 V195 D02_9 V234 B03_8 A14 B07_9 Y062_8 D06_7 D02_3"],["想哭了 我哭 我哭了 哭了 哭死 哭死了 哇哇大哭 呜啊 呜呜呜呜呜 难过死了 好委屈 太委屈了 受伤了 又哭了 我破防了 破防了 真破防了 眼泪掉下来 泪目 泪奔 我好难过 好难受 受不了了 嘤嘤 嘤嘤嘤 呜哇 555","QQ06 Y104_6 A21 F01_6 QQ05 V210 E05_3 F05_5 Y085_7"],["难受了 难受死了 我好伤心 伤心了 伤心死了 难绷了 想静静 让我静静 我想静静 我想一个人静静 躲起来了 自闭 自闭了 有点烦 烦死了 今天不开心 我不开心 我很难过 情绪低落 emo了 又emo了 心碎 难过了 好难过 垂头丧气 伤心欲绝 呜呜伤心 有点难过 我有点难过 真难受了 已老实求放过 破大防 彻底破防","F01_6 D03_6 F05_5 G03_8 V210 QQ11 Y042_6 E04_6 Y044_6"],["气死 气死了 气死我 生气了 我生气了 我要生气了 我生气 好生气 好气 好气啊 可恶 气炸了 火大 好烦 烦人 气抖冷 惹我生气了 我很生气 太过分了 太气人了 急眼了 不理你 急急急 怒了 哼哼 生气气 走开啊 走开 闭嘴 别说了 说够了吗","V044 Y021_8 Y005_7 V237 QQ04 F04_2 F03_3 E04_5 Y024_4 Y014_4"],["算啦 不要了 不干 我不干 不干了 不行啊 不好意思不行 不可以啊 不可以哦 不太行 不行吧 不行不行 那不行 不可能 不要啊 我不 我不要了 我拒绝 拒绝了 不想要 不要嘛 不要不要 不约 不好吧 还是不要了 不好意思不约 没空啊 不去 不要啦 不给 不用了 没门儿 哒咩 达咩达咩 nooo 不可以的 拒绝三连 不行不行不行 不要不要不要 想都别想 不要吧 不好意思拒绝 不了不了 不可以的哦 还是算了吧 这可不行 做不到 我做不到 不干不干 打咩 不要啊啊啊","E04_4 Y044_5 Y104_4 F04_9 F03_9 F05_8 Y044_7 D07_3 Y014_4 Y065_4"],["对不起 对不起啊 对不起啦 抱歉了 好吧我错了 我错了 我错啦呜呜 我知道错了 我认错 我有罪 认错 对不起嘛呜呜 别生气了嘛 我不是故意的 饶了我吧 原谅我吧 求原谅 跪了 滑跪 认怂 sorry啦 sorrry","F05_9 Y104_8 Y065_7 Y035_5 A23 Y064_4 Y064_8 Y015_7"],["谢谢 谢谢你 谢谢啦 谢啦 多谢 感谢 感谢啦 感谢你 太感谢了 谢谢老板 谢谢大佬 谢谢你们啦 蟹蟹 谢谢亲 谢谢喵 感恩 谢谢各位 感激不尽 谢了 谢谢大家啦 辛苦了 你辛苦了 thanks thx 谢啦谢啦 谢谢谢谢 感恩的心 真的谢谢你 感谢老铁 谢谢宝宝","Y074_8 Y044_1 E02_9 B02_8 Y113_7 Y101_8 B06_8 D06_9 V009"],["别哭 别哭啦 不哭 不哭了 别难过 不要难过 不要哭 别怕 我在呢 有我呢 有我在呢 没事的 没关系 没关系的 没事啦 乖乖 摸摸 摸摸头 我陪你 我一直在 我还在 我一直都在 你还有我 有我陪你 会好起来的 抱一下你 给你个抱抱","Y095_7 F02_4 Y073_7 Y114_8 Y034_7 D01_1 F02_7 Y071_3 F02_1 Y114_9"],["抱抱 抱一下 抱一个 抱抱我 我想抱抱 我要抱抱 给我抱抱 来抱抱 求抱抱 抱一抱 抱抱你 贴一下嘛 想抱你 想抱抱你 让我抱抱 抱一会 贴贴你 贴贴嘛 宝宝抱抱 抱抱啦 抱一下吧 抱一哈 抱住你 我要抱抱你 抱抱你呀","D01_1 Y073_7 E05_8 Y014_8 Y034_9 Y052_8 D02_1 F05_6 Y024_5"],["爱你 我爱你 爱你哦 我喜欢你 好喜欢你 喜欢你哦 爱了 爱了爱了 爱死你了 么么哒 比个心 比心心 给你比心 亲亲 亲一个 亲亲你 亲一口呀 亲一亲 宝宝贴贴 喜欢喜欢 心动 心动了呀 笔芯 mua muah","Y034_8 Y094_9 QQ13 F01_2 D06_4 E02_8 Y072_8 Y074_9 D02_8 V206 Y084_8 V203"],["想你 我想你 想你啦 我想你了 好想你 好想你啊 想你咯 我好想你 想见你 有点想你 超想你","Y052_7 G02_6 Y113_5 Y054_7 Y052_8"],["你好 哈喽 哈啰 哈罗 你好啊 你好呀 你们好 大家好 嗨 你在吗 在吗 在不在 在嘛 在么 在干嘛 在干啥 干嘛呢 人呢 有人吗 我来了 我来咯 我又来了 冒泡 冒个泡泡 回来了 我回来了 我到啦 进来了 签到 打卡 早上好啊 hi hello","Y071_1 B01_1 Y023_7 G03_7 Y001_1 Y004_1 B01_3 G08_1 Y111_1 Y113_4 F02_3"],["早安 早呀 早啊 早早 早哇 早上好哇 早安呀 早安啊 早上好呀呀 早上好哦 各位早安 起床了 起床 起来啦 该起床了 睡醒了 新的一天 早安喵 早上好鸭","Y113_1 F01_1 Y005_1 D04_1 Y003_9 Y003_3 Y112_1"],["晚安啦 晚安呀 晚安安 安安 睡啦 睡了 我要睡了 先睡了 该睡觉了 早点睡 做个好梦 晚安好梦呀 晚安宝贝 晚安喵 明天见啦 洗洗睡吧 去睡了","V042 Y113_9 V218 QQ12 D04_9 F06_9 E05_9 B04_9 D04_8"],["困死了 困死 我好困 我困了 好困好困 好困啊 太困了 困了 有点困 好想睡觉 想睡 想睡觉 我要睡觉 我想睡觉 想睡了 想睡会 不想起 没睡够 睡不醒 还想睡 再睡会 再睡一会 眼睛睁不开了 熬夜了","E05_6 Y102_8 D04_3 Y003_2 V201 V040 Y011_6 Y011_4 Y083_5 Y011_9 B04_5 Y013_3"],["今天有点累 有点累 我累了 我好累 好累 好累啊 好累呀 太累了 累了 累死 累死了 累死我了 累麻了 今天好累 我没电了 电量不足 一滴都没有了 人不行了 我不行了 我不行啦 顶不住了 撑不住了 坚持不住了 趴下了 扛不住了 心好累 我要累死了 被掏空了 我要没电了 感觉身体被掏空 累死宝宝了 累不动了 活干不完 要碎了 碎了 我碎了 破碎了","Y111_2 Y025_9 Y042_6 G05_6 Y111_4 Y013_3 B04_6 Y074_6 V027 V006"],["我不想上班 不想上班了 又要上班了 不想干了 不想工作 不想加班 不想干活 今天不想上班","V003 Y042_9 G05_6 Y013_1 Y042_6 V071 Y045_1 Y012_7 V014"],["摆烂了 我要摆烂 我要摸鱼 想摸鱼 摸鱼 摸鱼中 歇会 休息一下 歇一下 让我歇会儿 我想躺平 躺平了 不想动 罢工","Y012_7 V014 V003 Y055_9 Y112_6 Y015_1 G06_9 G01_9 B04_6 G03_9"],["下班 下班了 下班啦 想下班 我想下班 什么时候下班 可以下班了吗 下班咯 放假啦 放假了 终于下班了 收工了 周末快乐 我下班啦 终于可以下班了 下班喽 下班打卡 打卡下班 解放了","V216 V228 Y045_9 Y001_9 Y071_9 B05_9 Y045_8"],["我先撤了 我先走了 撤了 先撤 我溜了 我走了 走啦 走了 走咯 跑了 开溜 溜了 溜 先溜了 遁了 告辞了 告辞 撤退 再见 拜拜 拜拜啦 下次见 回头见 回见 咱们回见 886 88 bye","Y064_7 G07_6 Y034_6 Y045_8 QQ16 G04_9 Y053_9 Y075_9 Y071_9"],["救命 救命啊 救救我 救救孩子 救一下 救我 帮帮我 求求你了 求求你 求求了啊 拜托了 求你了 大佬救我 放过我吧 饶命 放我一马吧","D03_4 V194 Y024_6 Y064_4 B01_8 Y034_5"],["等等 等一等 等一下 稍等 稍等一下 等我 等我一下 等等我啊 等会 等会儿 一会儿 等下 待会 等一下啊 先等等 别急 先别急 先等一下 马上来 我马上来 马上好 慢点 慢点啊 等我一会","F02_8 Y071_6 G01_5 B05_1 Y055_8 Y073_3 Y071_2 Y034_5"],["吃瓜 我来吃瓜 前排 前排围观 蹲 蹲一个 坐等 看戏 看热闹 吃瓜中 让我康康 给我看看 我看看呢 康康 偷窥 偷偷看 路过 默默围观 细说 细嗦 展开说 展开讲讲 继续说 然后呢然后呢 有瓜 吃个瓜 让我瞅瞅 我康康 我也康康 我来康康 好奇 好奇死了 速速道来 蹲一波 说来听听啊 快展开说说 蹲后续 等后续 求后续 来瓜了 蹲蹲","QQ10 V186 Y061_1 Y084_7 V185 QQ15 D07_2 V007 V045 Y012_3 Y064_6 Y064_1 Y004_3 D01_7"],["加油 加油呀 加油加油 加油鸭 加把劲 冲 冲冲冲 冲呀 冲啊 芜湖起飞 冲就完事了 坚持 你可以的 你能行 相信你 奥利给 冲冲 奥力给","V213 Y054_6 V025 B06_6 Y034_4 Y111_9 Y112_1 B07_8"],["好可怕 好吓人 吓死 吓死我了 吓我一跳 吓鼠了 怕了 我怕 我好怕 瑟瑟发抖 怂了 我怂了 不敢了 救命好怕 瑟瑟发抖中","V242 V223 Y094_6 Y102_4 Y072_3 D01_2 F01_3 Y025_6"],["尬 尴尬了 好尴尬 尴尬死了 社死了 大型社死 脚趾抠地 社恐了 我好尴尬 丢人了 好丢脸 被发现了 当我没说 手滑 对不起打扰了 尴尬住了 已经尬住了 有点小尴尬 嘎嘎尴尬","Y044_4 D03_9 G04_5 V212 A20 Y015_6"],["害羞了呀 嘿嘿害羞 脸红了 害羞害羞 不好意思 害羞啦 害羞死了 不要夸了 别夸我 好害羞","Y004_5 V232 V181 E03_9 Y044_9 V016 D06_6"],["搞定 搞定了 拿下 拿下了 成功了 完成了 赢了 赢麻 赢了赢了呀 就是现在 终于好了 稳了 我做到了呀 大功告成 完美 过了 过啦","V211 B08_8 B06_9 B07_5 Y042_8 B07_9 Y062_8 Y075_8 B05_8 D08_7 Y103_7"],["完了 完蛋 完蛋了 寄 寄了 我寄了 我没了 芭比扣了 糟了 糟糕 坏了 坏事了 大事不妙 芭比q了 这下完了 翻车 我输了 失败了 又输了 又寄了 救不活了 没救了 没了 全完了 凉了 丸辣 完辣","Y053_5 Y061_9 Y004_8 Y062_4 Y041_5 Y052_5 D08_6 Y012_8 B05_7"],["吃饭 吃饭了 开饭了 干饭 干饭了 我饿了 好饿 饿死了 好想吃 馋了 好吃吗 我也要 吃点啥 吃啥 吃啥呢 吃什么 开吃 饭饭 吃饭去 开饭 吃了吗 你吃了吗 干饭去 饿扁了 想吃饭 我好饿啊 吃点好的 干饭人","D03_8 Y025_3 B04_3 Y075_4 A02 D02_4 Y031_1 D07_6 V015 D02_5"],["我在听呢 说吧 请说 你说 你说吧 你说呀 怎么说呢 没事你说 说说看 我听着 我听着呢 我在我在 我在 有什么事吗 在的 在呢","D01_7 D08_3 Y071_3 Y074_1 Y014_1 G01_1 E03_4 Y071_1 Y111_1"],["生日快乐呀 生日快乐啊 生快 生日快樂 happybirthday","E02_1 E02_2 Y002_9 E02_3"],["元旦快乐 元旦快乐呀 新年好 新春快乐 跨年快乐 过年好 拜年啦 恭喜恭喜 新年快乐呀","E07_9 Y003_4 E07_1 E07_2 V199 E07_3"],["无聊 好无聊 无聊了 我好无聊 无聊死了 好无聊啊 无聊透顶 闲得慌 闲着没事 没事干 发呆 发呆中 放空 神游 脑子空空 呆住了 出神 我在发呆 闲着呢 摊着 不知道干嘛 没活了","G03_8 B05_5 Y045_2 Y042_6 Y012_7 Y073_3 Y055_9 Y112_6"],["原来如此 原来是这样 原来是这样啊 是这样啊 这样啊 这样子啊 酱紫 酱紫啊 明白啦 我明白了 懂了懂了 懂啦 我懂了 看懂了 悟了 我悟了 懂你意思 我知道啦 学会了 学到了 我学会了 突然懂了 有道理 有点道理 醍醐灌顶 恍然大悟 茅塞顿开","V214 Y032_5 Y084_3 B05_4 Y012_1 Y073_4"],["让我想想 让我想一下 容我想想 我想想 我想一想 我考虑一下 想想看 等我想想 正在思考 思考中 等我想一下 我得想想 研究一下 我捋捋 让我想想先 思考一下 让我缓一缓 我要动脑了 头脑风暴 想不出来 沉思","Y032_1 V011 A01 Y002_4 G03_1 Y032_4 D08_5 Y032_3"],["羡慕 羡慕了 我好羡慕 我羡慕了 羡慕死了 太羡慕 羡慕哭了 好羡慕 好酸 酸了 酸了酸了 酸死了 柠檬了 我柠檬了 柠檬精 羡慕嫉妒恨 嫉妒了 吃醋 我吃醋了","D05_3 V026 Y063_5 D02_4"],["委屈死了 我委屈 我好委屈 委屈了 委屈屈 可怜 可怜兮兮 好可怜 可怜一下 可怜一下我 你欺负我 欺负人 你欺负人 你凶我 你又凶我 好惨 我太难了 真的很委屈 别欺负我 你怎么这样嘛 心疼我一下","V210 QQ05 E05_3 B01_8 Y024_6 V187"],["穷 没钱 没钱了 穷了 我没钱 我没钱了 吃土 吃土了 破产了 买不起 买不起了 好贵 太贵了 钱呢 我钱呢 好穷 穷死了 穷哭了 我好穷 要吃土了 没米了 工资呢 穷得吃土 钱包瘪了 囊中羞涩","G05_5 Y002_6 G05_4 E04_2"]]){
+ const ids=order.split(' '),weights=new Map(ids.map((id,i)=>[id,112-i]));
+ if(bases)portraitSets.set(weights,bases.split(' ').map(id=>byId.get(id)));
+ for(const term of names.split(' '))chatIndex.set(term,weights)
 }
+const exactText=new Set([...literalCaptions,...DATA.books.flatMap(b=>b.items.map(v=>norm(v[1])))]);
+const trimTail=s=>s.replace(/[!?。,.~、…！？，～]+$/u,'');
+const stripQuotes=s=>s.replace(/^[「『“‘《【〈（("'@\[]+|[」』”’》】〉）)"'\]]+$/gu,'');
+const simplified=new Map();
+for(const title of exactText){
+ const core=trimTail(title);
+ if(core&&core!==title&&!simplified.has(core))simplified.set(core,title)
+}
+const familiar=s=>exactText.has(s)||byRoleAlias.has(s)||chatIndex.has(s)||emotions.has(s)||Object.hasOwn(primary,s);
+const namedGroups=new Map([['aiai','ai娘'],['ai元旦','元旦'],['aiai元旦','元旦'],['枝江','枝江娱乐企划'],['枝江娱乐','枝江娱乐企划']]);
+const tails=/[呀啊啦哇嘛呐哦哟咯耶呢吧了诶欸哈嘞哒捏唉噢鸭喔~]+$/u;
+function spokenTerm(s){
+ if(!s||familiar(s))return s;
+ if(namedGroups.has(s))return namedGroups.get(s);
+ if(/^[?？]+$/.test(s))return '?';
+ if(/^!{2,}$/.test(s))return '震惊';
+ if(/^\.{3,}$|^。{2,}$/.test(s))return '无语了';
+ // Peel punctuation one mark at a time so an original with its own ! or ?
+ // (and a query with one extra !) still points to exactly that original.
+ if(/[!?,。.~、]$/.test(s)){
+  const core=trimTail(s);
+  for(let i=s.length-1;i>=core.length;i--){const sub=s.slice(0,i);if(familiar(sub))return sub}
+  if(core)s=core
+ }
+ if(simplified.has(s))return simplified.get(s);
+ if(namedGroups.has(s))return namedGroups.get(s);
+ if(/^哈{3,}$|^h{3,}$|^233+$|^xswl$/.test(s))return '笑死';
+ if(/^呜{3,}$|^555+$|^qwq$|^嘤{2,}$/.test(s))return '哭哭';
+ if(/^6{2,}$/.test(s))return '666';
+ if(/^(?:啊{3,}|哇{2,}|哇塞{2,}|我[超靠去槽焯]{2,})$/.test(s))return '我超';
+ if(/^em{2,}$/.test(s))return 'emmm';
+ if(/^早[哇啊呀哦~]+$/.test(s))return '早安';
+ // Longest known reading wins. Do not erase negatives, or drop unknown
+ // content until just one common character is left.
+ const flat=s.replace(/([\u3400-\u9fff])\1{2,}/gu,'$1');
+ if(flat!==s&&flat.length>=2&&familiar(flat))return flat;
+ const short=s.replace(tails,'');
+ for(let i=s.length-1;i>=Math.max(2,short.length);i--){
+  const x=s.slice(0,i);
+  if(familiar(x))return x;
+  if(simplified.has(x))return simplified.get(x)
+ }
+ const clipped=s.replace(/^(?:今天|现在|真的|突然|感觉|我觉得|我感觉|有点|好像|我真的|我现在|我今天|我有点|我好像|我想要|我就是|我也|我可真|我可|我好|我太|我很|我在|我)/u,'');
+ if(clipped!==s&&clipped.length>=2){
+  if(chatIndex.has(clipped)||exactText.has(clipped)||emotions.has(clipped))return clipped;
+  const lean=clipped.replace(tails,'');
+  if(lean.length>=2&&familiar(lean))return lean
+ }
+ return s
+}
+function parseWords(raw){
+ const s=stripQuotes(norm(raw));
+ if(!s)return [];
+ if(familiar(s))return [s];
+ const plain=stripQuotes(trimTail(s))||s;
+ if(s!==plain){
+  const parsed=spokenTerm(s);
+  if(exactText.has(parsed))return [parsed];
+  if(byRoleAlias.has(plain))return [plain]
+ }
+ let prefixCandidate=null;
+ // Keep roles on either end. Preserve a literal caption even when it starts
+ // with an alias. Short roman aliases must not split unrelated Latin words.
+ for(const name of splits){
+  const front=s.startsWith(name)&&s.length>name.length;
+  if(!front&&!(plain.endsWith(name)&&plain.length>name.length))continue;
+  const rest=stripQuotes((front?s.slice(name.length):plain.slice(0,-name.length)).replace(/^[,、:;|+·-]+|[,、:;|+·-]+$/g,''));
+  if(!rest)return [name];
+  const key=spokenTerm(rest);
+  if(!key)continue;
+  if(/^[a-z]+$/.test(name)&&!familiar(key)&&!/[\u3400-\u9fff]/u.test(key))continue;
+  if(exactText.has(key))return [name,key];
+  if(!prefixCandidate&&(familiar(key)||front||simplified.has(rest)))prefixCandidate=[name,key]
+ }
+ if(prefixCandidate)return prefixCandidate;
+ const resolved=spokenTerm(s);
+ return resolved?[resolved]:[]
+}
+const cleanMarks=s=>s.replace(/[\ufe0e\ufe0f\u200d\u{1f3fb}-\u{1f3ff}]/gu,'');
+function decoratedChat(s){
+ if(!Array.from(s).some(c=>emojiTerms.has(c)))return '';
+ const a=Array.from(s.trim());
+ let i=0,j=a.length;
+ while(i<j&&(emojiTerms.has(a[i])||!a[i].trim()))i++;
+ while(i<j&&(emojiTerms.has(a[j-1])||!a[j-1].trim()))j--;
+ const core=a.slice(i,j).join('');
+ if(!core||core===s)return '';
+ const q=parseWords(core),terms=q.filter(k=>!byRoleAlias.has(k));
+ return terms.length===1&&chatIndex.has(terms[0])?core:''
+}
+function tokens(value){
+ const marked=cleanMarks(value);
+ const core=decoratedChat(marked);
+ if(core)return unique(parseWords(core));
+ const clean=Array.from(marked,c=>emojiTerms.has(c)?' '+emojiTerms.get(c)+' ':c).join('').trim();
+ if(!clean)return [];
+ const full=parseWords(clean);
+ if(exactText.has(norm(clean))||full.length&&full.every(familiar))return unique(full);
+ if(!/[\s，,、:：;；|]+/u.test(clean))return unique(full);
+ return unique(clean.split(/[\s，,、:：;；|]+/u).flatMap(parseWords))
+}
+// Only caption a typed conversational phrase, never an inferred emoji name,
+// a known original, a file name, a long sentence or the role part of a query.
+function replyText(raw,q){
+ const expr=q.filter(k=>!byRoleAlias.has(k));
+ if(expr.length!==1||!chatIndex.has(expr[0])||exactText.has(expr[0]))return '';
+ let text=stripQuotes(raw.trim()).replace(/\s+/gu,'');
+ if(Array.from(text).some(c=>emojiTerms.has(c))){
+  // Emoji-only searches retain the normal mood filter. Decoration around
+  // an actual spoken phrase shouldn't turn it into an empty intersection.
+  text=decoratedChat(cleanMarks(text));if(!text)return ''
+ }
+ for(const key of q.filter(k=>byRoleAlias.has(k))){
+  const normalized=norm(text),n=Array.from(key).length;
+  if(normalized.startsWith(key))text=Array.from(text).slice(n).join('');
+  else if(trimTail(normalized).endsWith(key))text=Array.from(trimTail(text)).slice(0,-n).join('');
+  else return '';
+  text=stripQuotes(text.replace(/^[，,、:：;；|+·-]+|[，,、:：;；|+·-]+$/gu,''))
+ }
+ if(!text||Array.from(text).length>(/^[a-zA-Z!！?？]+$/.test(text)?14:10)||!/^[-a-zA-Z0-9\u3400-\u9fff！!？?。…~～.，,]+$/u.test(text))return '';
+ if(spokenTerm(norm(text))!==expr[0])return '';
+ return text
+}
+
 function termScore(r,k){
  const x=lookup.get(r.id);
  if(byRoleAlias.get(k)===r.n)return 98;
  const ident=k.replace(/^[#＃]/,'').replace(/[-_]/g,'');
  if(x.id===ident||x.caption===k||x.file===k)return 120;
  if(byRoleAlias.has(k))return 0;
+ const intent=chatIndex.get(k);
+ if(intent){
+  const weight=intent.get(r.id);
+  if(weight)return weight;
+  // Keep earlier indexed mood results available, but make sure that e.g.
+  // 和好吧 is never proposed for 好吧 simply because two characters coincide.
+  if(!emotions.has(k)&&!Object.hasOwn(primary,k))return 0
+ }
+ if(k==='唱歌'){
+  if(r.c.includes('唱歌'))return 96;
+  if(r.c.includes('唱')&&r.k.includes('歌'))return 90;
+  return r.k.includes('歌')?68-r.k.indexOf('歌')*7:0
+ }
  if(Object.hasOwn(primary,k)&&primary[k].includes(r.c))return 95-primary[k].indexOf(r.c);
  if(/^[a-z0-9]+$/.test(k)){
   if(r.py[0]===k||(k.length>=2&&r.py[1]===k))return 90;
@@ -2113,11 +2278,11 @@ function termScore(r,k){
   if(k.length>2&&(x.id.startsWith(ident)||x.meta.some(v=>v.startsWith(k))))return 72;
   if(k.length>=4&&r.py[0].includes(k))return 55
  }
+ if(['同意','好的','可以','好','喜欢','行','收到','一定','没问题'].includes(k)&&/不[是行会]?好|不好意思|不要|不可以|不同意|不喜欢|不行|不想|有问题|不一定/.test(x.caption)&&!x.caption.includes('不见不散'))return 0;
  if(x.caption.startsWith(k))return 84;
  const related=emotions.get(k)?.map(t=>r.k.indexOf(t)).filter(i=>i>=0);
  if(related?.length)return 68-Math.min(...related)*7;
  if(/^[a-z]{1,2}$/.test(k))return 0;
- if(['同意','好的','可以','好','喜欢'].includes(k)&&/不[是行会]?好|不要|不可以|不同意|不喜欢/.test(x.caption))return 0;
  if(x.caption.includes(k))return 59;
  if(x.meta.some(v=>v===k))return 52;
  if(x.meta.some(v=>v.includes(k))||x.file.includes(k))return 34;
@@ -2146,10 +2311,22 @@ function showHints(){
 function offerAlternatives(q,base){
  const box=$('near');box.replaceChildren();
  if(!q.length||!base.length)return;
- const last=q.at(-1),parts=[...last];
- const related=[...emotions.keys()].filter(s=>s!==last&&parts.some(c=>s.includes(c))&&s.length>=2&&s.length<=6);
- for(const k of unique([...q.slice(0,-1),...related,...parts.filter(c=>c.length&&/[\u3400-\u9fff]/.test(c)), '抱抱','开心','无语','晚安','收到','吃瓜'])){
-  if(k===q.join(' ')||!findList(base,$('look').value,$('version').value,[norm(k)]).length)continue;
+ // A common character such as 我 or 吧 is not enough evidence for a
+ // suggestion. Typo hints stay separate from search results.
+ const last=q.at(-1),related=[],negative=s=>/[没不别无莫勿]/.test(s);
+ if(last.length>=3&&last.length<=10){
+  for(const candidate of new Set([...chatIndex.keys(),...emotions.keys(),...literalCaptions])){
+   if(candidate===last||candidate.length<2||candidate.length>10||negative(last)!==negative(candidate))continue;
+   const span=Math.min(candidate.length,last.length);
+   if(candidate.length===last.length){
+    let n=0;for(let i=0;i<span&&n<=1;i++)if(candidate[i]!==last[i])n++;
+    if(n===1)related.push(candidate)
+   }else if(Math.abs(candidate.length-last.length)<=2&&(candidate.includes(last)||last.includes(candidate)))related.push(candidate)
+  }
+ }
+ const join=q.join(' '),ideas=unique([...q.slice(0,-1),...related.sort((a,b)=>Math.abs(a.length-last.length)-Math.abs(b.length-last.length)).slice(0,8),...q.slice(1),'抱抱','开心','无语','晚安','收到','吃瓜']);
+ for(const k of ideas){
+  if(k===join||!findList(base,$('look').value,$('version').value,[norm(k)]).length)continue;
   box.append(action(k,()=>doSearch(k),'chip'));if(box.childElementCount===4)break
  }
 }
@@ -2275,14 +2452,16 @@ function draw(top=false){
  for(const b of $('sizes').children)b.setAttribute('aria-pressed',String(+b.dataset.size===scale));
  for(const b of visibleObjects.keys())if(b.classList.contains('openCard'))releaseBox(b);
  obs.disconnect();advance.disconnect();$('tray').replaceChildren();rendered=0;drawNo++;
- const hasTopic=showTopicHit(q);
- if(hasTopic&&!shown.length){
+ const replies=pair?null:answersFor(q,shown);
+ const hasTopic=showTopicHit(q,!!replies);
+ if(!inlineStory)addAnswers(replies,summary);
+ if(hasTopic&&!shown.length&&!inlineStory?.replies){
   $('total').textContent=topicSummary(hasTopic);
   $('scope').textContent=summary.filter(Boolean).join(' · ')+' · '+topicSummary(hasTopic)
  }
- $('empty').hidden=!!shown.length||hasTopic;
+ $('empty').hidden=!!(shown.length||hasTopic||inlineStory?.replies);
  updateDirectTip();
- if(!shown.length&&!hasTopic){
+ if(!$('empty').hidden){
   offerAlternatives(q,limitedToCache?base.filter(r=>savedFormats[currentFmt()]?.has(r.id)):base);
   const none=starred&&!stash.size,first=shelf==='recent'&&!recent.length;
   $('why').textContent=first?'还没有最近使用的表情':none?'还没有常用表情':limitedToCache?'当前规格下没有匹配的缓存':'没找到这款表情';
@@ -3026,10 +3205,11 @@ function renderIssue(mode,err,redo){
 function newColor(r){return palette[Array.from(r.id+r.n).reduce((a,c)=>a+c.codePointAt(0),0)%palette.length]}
 const captionSize=text=>text.length<=4?65:text.length<=6?60:54;
 function editOpen(){editFor(viewList[cursor],bigFmt%2)}
-function editFor(r,defaultSize,words=r.c){
+function editFor(r,defaultSize,words=r.c,layout=null){
  editState={r,index:0,quote:false,ready:false,place:'bottom',x:256,y:450,src:null,fmt:defaultSize,words};
  $('ink').value=newColor(r);$('outlineColor').value='#141724';$('fontFace').value='base';
  $('myWords').value=words;$('fontPx').value=captionSize(words);$('strokePx').value=6;
+ $('restoreWord').textContent=words===r.c?'恢复原配字':'恢复初始文字';
  $('typeStyle').open=false;
  choose('editorSize',defaultSize,value=>{editState.fmt=+value;loadEdit()});
  choose('alignText','bottom',value=>{
@@ -3039,7 +3219,12 @@ function editFor(r,defaultSize,words=r.c){
   const b=btn('swatch',['浅黄','樱粉','天蓝','淡紫','薄荷'][i],()=>{$('ink').value=color;customize()});
   b.style.background=color;return b
  }));
- openPanel('editor');loadEdit()
+ if(layout){
+  const s=editState;
+  [s.place,s.x,s.y,$('fontFace').value,$('fontPx').value,$('strokePx').value,$('ink').value,$('outlineColor').value]=layout;
+  choose('alignText',s.x===256&&s.y==={top:60,mid:256,bottom:450}[s.place]?s.place:'')
+ }
+ openPanel('editor');return loadEdit()
 }
 async function loadEdit(){
  const s=editState;if(!s||!$('editor').open)return;
@@ -3141,39 +3326,37 @@ function enableEdit(){
  $('write').onclick=editOpen;
  $('editor').addEventListener('close',()=>{if(!$('editor').open){editState=null;outputSeq++}})
 }
-function showFinished(blob,name){
- $('finishedHelp').textContent=onPhone?'长按图片发送或保存。若没有弹出菜单，可以下载 PNG 后从相册发送。':'可右键保存图片，作品只在本机生成。';
- if(finishedURL)URL.revokeObjectURL(finishedURL);
- const url=URL.createObjectURL(blob);finishedURL=url;$('outputPic').src=url;
- const data=onPhone&&navigator.share&&navigator.canShare?{files:[new File([blob],name,{type:'image/png'})]}:null;
- let ok=false;try{ok=!!data&&navigator.canShare(data)}catch{}
- $('getPic').onclick=()=>blobDownload(blob,name);$('sharePic').hidden=!ok;
- $('sharePic').onclick=async()=>{try{await navigator.share(data)}catch(err){if(err.name!=='AbortError')notify('请长按图片保存或下载 PNG',true)}};
- openPanel('finished')
-}
 async function exportMade(mode,how){
  const state=appState(mode);if(!state?.ready)return;
  const isEdit=mode==='editor',canvas=$(isEdit?'artboard':'ninePic');
  const serial=++outputSeq;const valid=()=>outputSeq===serial&&$(mode).open&&state===appState(mode);
  const name=(isEdit?state.r.n+'_'+state.r.id+(state.quote?'_原配字':'_自配字'):'表情九宫格')+'_'+canvas.width+'.png';
+ const draft=isEdit&&!state.quote?editorDraft(state):null;
  const result=isEdit&&state.quote?readableFile(state.r,state.fmt).then(f=>f.blob):canvasStore(canvas);
  try{
   if(how==='copy'&&clipboardCapable()){
-   try{await writeImage(result);if(valid()){if(onPhone)showFinished(await result,name);else notify('已复制 '+canvas.width+' 像素的 PNG')};return}catch{}
+   try{await writeImage(result);if(valid()){if(onPhone)showFinished(await result,name,draft);else notify('已复制 '+canvas.width+' 像素的 PNG')};return}catch{}
   }
   const blob=await result;if(!valid()||!blob)return;
-  if(how==='save'){blobDownload(blob,name);if(onPhone)showFinished(blob,name);return}
+  if(how==='save'){
+   // Embedded chats may hand a temporary blob: link to another downloader.
+   // Prepare the real image first and let the user tap the actual link.
+   if(!chatWebView)blobDownload(blob,name);
+   if(onPhone)showFinished(blob,name,draft);
+   return
+  }
   if(how==='share'){
    const data=shareData({blob},{n:isEdit?'自配字':'九宫格',id:String(canvas.width)},state.fmt);
    if(data)try{await navigator.share(data);return}catch(e){if(e.name==='AbortError')return}
   }
-  showFinished(blob,name)
+  showFinished(blob,name,draft)
  }catch{if(valid())notify('图片尚未生成，请稍后再试',true)}
 }
 function refreshGridChoices(reset=true){
  if(reset){
   const q=tokens($('poolQuery').value);
-  poolShown=sourceRows($('pool').value).filter(r=>q.every(k=>termScore(r,k)>0));
+  const matchScore=r=>{let sum=1;for(const k of q){const n=termScore(r,k);if(!n)return 0;sum+=n}return sum};
+  poolShown=sourceRows($('pool').value).map(r=>({r,score:matchScore(r)})).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r);
   poolCount=0;$('poolItems').replaceChildren();$('poolItems').scrollTop=0
  }
  const wrap=$('poolItems');
@@ -3224,7 +3407,7 @@ async function loadGrid(){
 }
 function initStudio(){
  commonFoot('editor');commonFoot('mosaic');enableEdit();
- $('finished').onclose=()=>{if($('finished').open)return;if(finishedURL)URL.revokeObjectURL(finishedURL);finishedURL='';$('outputPic').removeAttribute('src');$('sharePic').onclick=$('getPic').onclick=null};
+ $('finished').onclose=()=>{if(!$('finished').open)clearFinished()};
  $('pool').onchange=()=>refreshGridChoices();$('poolQuery').oninput=()=>refreshGridChoices();
  $('poolItems').onscroll=()=>{const el=$('poolItems');if(el.scrollTop+el.clientHeight+80>=el.scrollHeight&&poolCount<poolShown.length)refreshGridChoices(false)};
  $('pickClear').onclick=()=>{gridIds=[];gridCounter()};
@@ -3251,6 +3434,151 @@ function initStudio(){
   st.swap=-1;$('swapHelp').textContent='点两张表情交换位置';paintGrid()
  };
  $('saveSet').onclick=()=>editGroup(-1,gridIds,null,true)
+}
+
+// A QQ WebView may be able to draw a Blob URL, while its separate image
+// downloader can't reopen that URL. Keep a real <img> and a directly tapped
+// PNG download, plus a user-initiated transfer for WebViews blocking both.
+function baseDraft(r,fmt,text){
+ return [r.id,fmt,text,'bottom',256,450,'base',captionSize(text),6,newColor(r),'#141724']
+}
+function editorDraft(s){
+ return [s.r.id,s.fmt,$('myWords').value,s.place,s.x,s.y,$('fontFace').value,
+  +$('fontPx').value,+$('strokePx').value,$('ink').value,$('outlineColor').value]
+}
+function draftURL(values){
+ // No cookies, query parameters, path to a local file, or PNG bytes.
+ // Only the recipient's page reads the fragment. It is not a secret.
+ const text=JSON.stringify(values),bytes=new TextEncoder().encode(text);
+ const code=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return location.origin+location.pathname+'#make1='+code
+}
+function parseDraft(hash){
+ if(!/^#make1=[\w-]{16,1800}$/.test(hash))return null;
+ try{
+  const ascii=atob(hash.slice(7).replace(/-/g,'+').replace(/_/g,'/'));
+  const items=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(ascii,c=>c.charCodeAt(0))));
+  if(!Array.isArray(items)||items.length!==11)return null;
+  const [id,fmt,msg,place,x,y,font,px,stroke,ink,border]=items;
+  if(!byId.has(id)||![0,1].includes(fmt)||typeof msg!=='string'||msg.length>86||
+    /[\u0000-\u0009\u000b-\u001f]/.test(msg)||msg.split('\n').length>2||
+    !['top','mid','bottom'].includes(place)||![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<1536)||
+    typeof font!=='string'||!Object.hasOwn(typefaces,font)||
+    !Number.isInteger(px)||px<22||px>116||!Number.isInteger(stroke)||stroke<0||stroke>14||
+    ![ink,border].every(v=>typeof v==='string'&&/^#[\da-f]{6}$/i.test(v)))return null;
+  return items
+ }catch{return null}
+}
+async function openDraft(){
+ const hash=location.hash;
+ if(!hash.startsWith('#make1='))return;
+ const values=parseDraft(hash);
+ if(!values){notify('配字链接不完整，请重新复制整条链接。',true);return}
+ const [id,fmt,words,...layout]=values,r=byId.get(id);
+ const loading=editFor(r,fmt,words,layout),current=editState;
+ await loading;
+ if(current!==editState||!current.ready||!$('editor').open||current.index!==1)return;
+ const live=editorDraft(current);
+ if(JSON.stringify(live)!==JSON.stringify(values))return;
+ // Do not download or share on load. A fresh tap is required in the new
+ // browser. Closing the save sheet returns to the editable layout.
+ const name=r.n+'_'+r.id+'_自配字_'+(fmt?512:240)+'.png';
+ try{
+  const blob=await canvasStore($('artboard'));
+  if(current===editState&&current.ready&&$('editor').open&&JSON.stringify(editorDraft(current))===JSON.stringify(live)){
+   showFinished(blob,name,values)
+  }
+ }catch{notify('已还原配字，请点「保存 PNG」重试。',true)}
+}
+let saveEpoch=0;
+function clearFinished(){
+ saveEpoch++;
+ if(finishedURL)URL.revokeObjectURL(finishedURL);
+ finishedURL='';
+ const img=$('outputPic'),save=$('getPic');
+ img.removeAttribute('src');save.removeAttribute('href');save.removeAttribute('download');
+ img.onerror=save.onclick=$('sharePic').onclick=$('copyDraft').onclick=null;
+ $('saveElsewhere').hidden=true;$('saveElsewhere').open=false;
+ $('draftLink').value='';$('draftLink').hidden=true;
+ $('draftTip').textContent='';$('draftTip').hidden=true
+}
+function enableDraftTransfer(draft,valid){
+ const help=$('saveElsewhere'),box=$('draftLink'),status=$('draftTip');
+ if(!chatWebView||!draft||loc||!/^https?:$/.test(location.protocol)||typeof TextEncoder!=='function')return;
+ help.hidden=false;
+ help.querySelector('summary').textContent=androidQQ?'QQ 保存失败？换浏览器下载':'保存失败？换浏览器下载';
+ box.onclick=()=>box.select();
+ $('copyDraft').onclick=async()=>{
+  const link=draftURL(draft);
+  if(!parseDraft(new URL(link).hash)){status.hidden=false;status.textContent='未能生成链接，请用「分享图片」或下载。';return}
+  try{
+   await navigator.clipboard.writeText(link);
+   if(!valid())return;
+   box.hidden=true;status.hidden=false;status.textContent='链接已复制，粘贴到手机浏览器的地址栏打开。'
+  }catch{
+   if(!valid())return;
+   box.value=link;box.hidden=false;box.focus();box.select();box.setSelectionRange(0,link.length);
+   status.hidden=false;status.textContent='请长按选中的链接，复制后粘贴到手机浏览器。'
+  }
+ }
+}
+function showFinished(blob,name,draft=null){
+ clearFinished();
+ const seq=saveEpoch,valid=()=>seq===saveEpoch&&$('finished').open;
+ const help=$('finishedHelp'),save=$('getPic'),share=$('sharePic'),img=$('outputPic');
+ const canPick=chatWebView&&typeof window.showSaveFilePicker==='function';
+ const normal=chatWebView?'点下方下载，文件一般在「下载」目录。':
+  onPhone?'长按图片发送或保存，也可以下载 PNG。':'可右键保存图片，作品只在本机生成。';
+ const msg=canPick?'点「保存到文件」选择保存位置。':normal;
+ help.textContent=msg;
+ const url=finishedURL=URL.createObjectURL(blob);
+ save.download=name;
+ save.textContent=canPick?'保存到文件':'下载 PNG';
+ function setImage(src){img.src=src;save.href=src;save.removeAttribute('aria-disabled')}
+ function fallback(){if(valid()){img.onerror=null;setImage(url)}}
+ openPanel('finished');
+ // Keep the PNG bytes unchanged, including transparency. Avoid base64 work
+ // for regular browsers and large mosaics in memory-constrained WebViews.
+ if(chatWebView&&blob.size<=4*1024*1024&&typeof FileReader==='function'){
+  save.setAttribute('aria-disabled','true');
+  const file=new FileReader();
+  img.onerror=fallback;file.onerror=file.onabort=fallback;
+  file.onload=()=>{if(valid())setImage(file.result)};
+  try{file.readAsDataURL(blob)}catch{fallback()}
+ }else setImage(url);
+ let data=null;
+ try{
+  if(onPhone&&navigator.share&&navigator.canShare&&typeof File==='function'){
+   const payload={files:[new File([blob],name,{type:'image/png'})]};
+   if(navigator.canShare(payload))data=payload
+  }
+ }catch{}
+ share.hidden=!data;share.disabled=false;
+ if(data)share.onclick=async()=>{
+  if(!valid()||share.disabled)return;
+  share.disabled=true;
+  try{await navigator.share(data)}catch(err){
+   if(valid()&&err.name!=='AbortError')help.textContent='没有打开系统分享，请试试下方的保存方式。'
+  }finally{if(valid())share.disabled=false}
+ };
+ if(canPick)save.onclick=async ev=>{
+  ev.preventDefault();
+  if(!valid()||!save.hasAttribute('href')||save.getAttribute('aria-busy')==='true')return;
+  save.setAttribute('aria-busy','true');
+  try{
+   const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'PNG 图片',accept:{'image/png':['.png']}}]});
+   if(!valid())return;
+   const file=await handle.createWritable();
+   try{await file.write(blob);await file.close()}catch(e){try{await file.abort()}catch{}throw e}
+   if(valid())help.textContent='已保存到你选择的位置。'
+  }catch(e){
+   if(valid()&&e.name!=='AbortError'){
+    save.onclick=null;save.textContent='下载 PNG';help.textContent='未能写入所选位置，可以改用「下载 PNG」。'
+   }
+  }finally{if(valid())save.removeAttribute('aria-busy')}
+ };
+ save.removeAttribute('aria-busy');
+ enableDraftTransfer(draft,valid)
 }
 
 // The lightweight catalog stores only text & IDs. Decode at most three sources
@@ -3290,17 +3618,23 @@ function topicMatch(q){
  return best?{...best,items,score,any,person:!!(role||people.length)}:null
 }
 function topicSummary(hit){return hit.any?'12 组场景包':hit.items.length+' 张新配字'}
-function showTopicHit(q){
+function showTopicHit(q,hasAnswers=false){
  const area=$('topicHit');area.replaceChildren();area.hidden=true;
- if(inlineStory)for(const t of inlineStory.tiles)if(t.url)URL.revokeObjectURL(t.url);
+ if(inlineStory){
+  clearTimeout(inlineStory.launch);
+  for(const t of inlineStory.tiles)if(t.url)URL.revokeObjectURL(t.url)
+ }
  inlineStory=null;
- const hit=topicMatch(q);if(!hit)return null;
+ const hit=topicMatch(q);
+ // A scene that merely contains the query (完了 → 功德扣完了) should
+ // not displace two explicit replies. Exact scene lines still win.
+ if(!hit||hasAnswers&&hit.score===7)return null;
  const {book,id,phrase,items,score,any,person}=hit;
  const label=any?'全部场景包':book.name,detail=any?'12 组 · 108 句新台词':score>=7?'看整组 9 张':person?byId.get(id).n+' · '+phrase:'9 张新配字';
  const b=btn('storyHit',label+' '+detail,()=>any?openBooks():openStory(book,score>=7||person?id:null));
  b.append(icon('pair'),node('b','',label),node('span','',detail),icon('arr'));
  area.append(b);area.hidden=false;
- if(!any&&(!shown.length||score>=7)){
+ if(!any&&!hasAnswers&&(!shown.length||score>=7)){
   const state=inlineStory={book,tiles:[],fmt:scale,inline:true};
   const row=node('div','storyResults');area.append(row);
   for(const [i,text] of items){
@@ -3349,7 +3683,7 @@ async function useStory(state,t){
  }else if(!onPhone&&clipboardCapable()){
   try{await writeImage(t.blob);if(storyLive(state))notify('已复制「'+t.text+'」');return}catch{}
  }
- if(storyLive(state))showFinished(t.blob,name)
+ if(storyLive(state))showFinished(t.blob,name,baseDraft(t.r,state.fmt,t.text))
 }
 async function makeStoryTile(state,t){
  const img=await getArtwork(t.r,state.fmt+2);if(!storyLive(state))return;
@@ -3389,6 +3723,11 @@ async function renderStory(state,list){
    const t=list[i++];
    try{await scheduleStory(state,t)}catch{
     if(storyLive(state)){
+     if(state.replies){
+      // A missing uncaptioned source must never block the original matches
+      // or ask for a folder just because the user typed a search.
+      t.failed=true;t.host.remove();state.count();continue
+     }
      t.failed=true;t.face.replaceChildren(node('span','storyWait','未读到原图'));
      if(state.inline){
       t.use.disabled=false;t.use.textContent=loc?'连接图库':'重试';
@@ -3460,6 +3799,80 @@ function initTopics(){
  $('joinStory').onclick=()=>exportStory('grid');$('saveStory').onclick=()=>exportStory('zip')
 }
 
+// Shown at the head of the normal grid. These are transient local captions,
+// never synthetic catalog IDs: downloads, collections and filters keep the
+// original files. Reuse the scene pack's PNG painter and sharing behavior.
+function answersFor(q,list,mode=word,size=scale){
+ if(mode||shelf||$('duo').value)return null;
+ const text=replyText($('q').value,q);
+ if(!text)return null;
+ const weights=chatIndex.get(q.find(k=>chatIndex.has(k)));
+ if(!weights)return null;
+ const allowed=r=>!limitedToCache||savedFormats[size+2]?.has(r.id);
+ // An offline user may have viewed the blank base, while the corresponding
+ // original with lettering was underneath the fold and never fetched.
+ const pool=limitedToCache?findList([...weights.keys()].map(id=>byId.get(id)),$('look').value,$('version').value,q):list;
+ const choices=pool.filter(r=>weights.has(r.id)&&allowed(r));
+ choices.sort((a,b)=>weights.get(b.id)-weights.get(a.id));
+ const people=q.filter(k=>byRoleAlias.has(k)),selected=role||byRoleAlias.get(people[0]);
+ // Some poses fit the requested emotion but have completely different
+ // original wording. Use them for captions only, never as related text.
+ if(selected&&portraitSets.has(weights)){
+  const options=findList(portraitSets.get(weights),$('look').value,$('version').value,people).filter(allowed);
+  choices.unshift(...options.filter(r=>r.n===selected))
+ }
+ if(!choices.length)return null;
+ // Prefer two different characters when the query is not restricted to one.
+ const first=choices[0],second=choices.find(r=>r.n!==first.n)||choices.find(r=>r!==first);
+ return {text,rows:second?[first,second]:[first]}
+}
+function addAnswers(spec,summary){
+ if(!spec||inlineStory)return;
+ const state=inlineStory={tiles:[],fmt:scale,inline:true,replies:true};
+ const phrase=spec.text,root=$('tray');
+ // Keep the first six pictures varied. The underlying files are still
+ // reachable, in the same order for the grid and the next/previous viewer.
+ if(!$('sort').value&&shown.length>spec.rows.length){
+  const bases=new Set(spec.rows),others=shown.filter(r=>!bases.has(r));
+  const skip=6-spec.rows.length;
+  shown=[...others.slice(0,skip),...shown.filter(r=>bases.has(r)),...others.slice(skip)]
+ }
+ state.count=()=>{
+  if(!storyLive(state))return;
+  const n=state.tiles.filter(t=>t.host.isConnected).length;
+  const label=n?n+' 张配字'+(shown.length?' · '+count(shown.length)+' 款相近':''):count(shown.length)+' 款';
+  if(!n&&!shown.length){
+   $('empty').hidden=false;
+   $('why').textContent='暂时读不到配字用的原图';
+   $('hint').textContent='检查网络或本地图库后，可以重试。';
+   $('near').replaceChildren(action('重试',()=>draw(false),'chip'))
+  }
+  $('scope').textContent=summary.filter(Boolean).join(' · ')+' · '+label;
+  $('total').textContent=label
+ };
+ for(const r of spec.rows){
+  const t=storyTile(state,r.id,phrase),{host,face,use}=t;
+  host.className='card replyCard';host.dataset.baseId=r.id;
+  face.classList.add('replyFace');
+  face.setAttribute('aria-label',r.n+' · '+phrase+'，点此改字');
+  const edit=()=>{rememberQuery();editFor(r,state.fmt,phrase)};
+  face.onclick=edit;
+  const line=node('div','caption'),label=btn('label','修改「'+phrase+'」的配字',edit);
+  label.append(node('small','',r.n));
+  use.className='copy';use.setAttribute('aria-label',use.textContent+' '+r.n+' · '+phrase);
+  use.onclick=()=>{rememberQuery();useStory(state,t)};
+  line.append(label,use);
+  const mark=node('span','old replyMark','配字');
+  host.replaceChildren(face,mark,line);root.append(host)
+ }
+ state.count();
+ // Let composition / fast typing finish before requesting uncaptioned art.
+ // The ordinary results are usable regardless of these two source requests.
+ state.launch=setTimeout(()=>{
+  if(storyLive(state))renderStory(state,state.tiles)
+ },115)
+}
+
 // Restore only one item, retaining unrelated edits to every collection.
 function rememberFavorite(r){
  const id=r.id,index=[...stash].indexOf(id),pin=library.pins.indexOf(id);
@@ -3495,22 +3908,26 @@ function previewFilter(){
   const valid=savedFormats[draftWord*2+draftSize]||new Set();
   list=list.filter((r,i,a)=>valid.has(r.id)&&(!pair||valid.has(a[i^1]?.id)))
  }
- const hit=!list.length&&topicMatch(tokens($('q').value));
- $('applyFormat').textContent='查看 '+(hit?topicSummary(hit):count(list.length/(pair?2:1))+(pair?' 组':' 款'));
- $('applyFormat').classList.toggle('noResult',!list.length&&!hit)
+ const replies=!pair&&answersFor(tokens($('q').value),list,draftWord,draftSize);
+ const hit=!list.length&&!replies&&topicMatch(tokens($('q').value));
+ const num=count(list.length/(pair?2:1))+(pair?' 组':' 款');
+ $('applyFormat').textContent='查看 '+(hit?topicSummary(hit):replies?replies.rows.length+' 张配字'+(list.length?' · '+num:''):num);
+ $('applyFormat').classList.toggle('noResult',!list.length&&!hit&&!replies)
 }
 function gridKeyboard(ev){
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(ev.key)||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey)return;
- const src=ev.target.closest('button.openCard');if(!src||topDialog())return;
- const tray=$('tray'),current=shown.findIndex(r=>r.id===src.dataset.id);
+ const src=ev.target.closest('button.openCard,button.replyFace');if(!src||topDialog())return;
+ const tray=$('tray'),replies=[...tray.querySelectorAll('button.replyFace:not(:disabled)')];
+ const current=src.classList.contains('replyFace')?replies.indexOf(src):shown.findIndex(r=>r.id===src.dataset.id)+replies.length;
  if(current<0)return;
  const count=getComputedStyle(tray).gridTemplateColumns.trim().split(/\s+/).length;
  const stride=tray.classList.contains('paired')?count*2:count;
  const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-stride,ArrowDown:stride,Home:-(current%stride),End:stride-current%stride-1}[ev.key];
- const to=clamp(current+offset,0,shown.length-1);
+ const to=clamp(current+offset,0,shown.length+replies.length-1);
  ev.preventDefault();if(to===current)return;
- if(to>=rendered)appendBatch();
- const target=tray.querySelector('.openCard[data-id="'+shown[to].id+'"]');
+ const idx=to-replies.length;
+ if(idx>=rendered)appendBatch();
+ const target=idx<0?replies[to]:tray.querySelector('.openCard[data-id="'+shown[idx].id+'"]');
  if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'})}
 }
 function initComfort(){
@@ -3635,15 +4052,16 @@ function trackReadingPosition(){
   const card=items[lo].matches('.card')?items[lo]:items[lo].querySelector('.card');
   if(!card||card.getBoundingClientRect().top>innerHeight){remembered=null;return}
   const box=card.getBoundingClientRect();
-  remembered={id:card.dataset.id,frac:clamp((line-box.top)/Math.max(1,box.height),.12,.88),generation:drawNo}
+  remembered={id:card.dataset.id||card.dataset.baseId,reply:!!card.dataset.baseId,frac:clamp((line-box.top)/Math.max(1,box.height),.12,.88),generation:drawNo}
  }
  function queue(){if(!raf)raf=requestAnimationFrame(remember)}
  function place(marker,redrawn=false){
   if(!marker||(!redrawn&&marker.generation!==drawNo))return;
   const index=shown.findIndex(r=>r.id===marker.id);
-  if(index<0)return;
-  while(rendered<=index&&rendered<shown.length)appendBatch();
-  const card=tray.querySelector('.card[data-id="'+marker.id+'"]');
+  const reply=marker.reply&&tray.querySelector('.replyCard[data-base-id="'+marker.id+'"]');
+  if(!reply&&index<0)return;
+  while(!reply&&rendered<=index&&rendered<shown.length)appendBatch();
+  const card=reply||tray.querySelector('.card[data-id="'+marker.id+'"]');
   if(!card)return;
   const rect=card.getBoundingClientRect();
   const delta=rect.top+rect.height*marker.frac-middle();
@@ -3686,7 +4104,7 @@ function showEdition(i){
 }
 function openUpdates(){
  const feed=$('editions');feed.replaceChildren();
- $('updateNote').textContent='图册 v'+version+' · '+count(rs.length)+' 款。'+(unseenIds.size?'上次查看后新增 '+unseenIds.size+' 款。':'这次升级了图册功能，原图与表情编号保持不变。');
+ $('updateNote').textContent='图册 v'+version+' · '+count(rs.length)+' 款。'+(unseenIds.size?'上次查看后新增 '+unseenIds.size+' 款。':'试着搜「行吧」或「我超」，两张配字会排在前面。QQ 存不了配字时，可复制链接到浏览器下载。原图和常用都保留。');
  function entry(title,list,index,subtitle){
   const el=node('section','miniBlock');el.append(node('b','',title),node('p','hint',subtitle));
   const actions=node('div','inline');
@@ -3781,7 +4199,7 @@ function init(){
  makeCast();initPrefs();initSearch();initLibrary();initProfile();initStudio();initPackages();initOffline();initUpdates();initTopics();initComfort();
  if(settings.homeFav){starred=true;shelf='fav'}
  if(settings.rememberCast){role=roles.includes(settings.cast)?settings.cast:'';group=order.includes(settings.cast)?settings.cast:''}
- looks();updateMountUI();draw()
+ looks();updateMountUI();draw();openDraft()
 }
 init();
 
