@@ -62,6 +62,12 @@ swap(artLine[0], 'const ART='+JSON.stringify({avatar,logo:art.logo})+';');
 swap("$('emptyImg').src=ART.avatar['GLM'];", read('portraits.js').trim());
 swap("if(src){let img=node('img');img.src=src;img.alt='';b.append(img)}","if(src)b.append(portrait(node('img'),src))");
 swap("const img=node('img','avatar');img.src=ART.avatar[name];img.alt='';return img","return portrait(node('img','avatar'),ART.avatar[name])");
+// 只有预览域名需要同源访问凭据。站外回退请求仍禁止携带凭据。
+swap("fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal})",
+     "fetch(url,{credentials:location.hostname.endsWith('.edgeone.dev')?'same-origin':'omit',referrerPolicy:'no-referrer',signal:ctl.signal})");
+// 原单文件按 GitHub 托管设计。新站的来源提示须和实际原图链接一致。
+swap("src.kind==='local'?'同目录图片':'GitHub 原图'",
+     "src.kind==='local'?'同目录图片':src.url?.startsWith(location.origin+'/')?'本站原图':'GitHub 原图'");
 pages.set('index.html',entry);
 pages.set('表情图册.html',single);
 pages.set('download.html',read('download.html'));
