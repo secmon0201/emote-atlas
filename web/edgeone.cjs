@@ -81,9 +81,23 @@ pages.set('sw.js',worker.replace('%%SIGNATURE%%',rev));
 assert(!pages.get('sw.js').includes('%%'));
 assert(pages.size + images.size <= 20000);
 assert(max <= 25000000 && [...pages.values()].every(x=>Buffer.byteLength(x)<=25000000));
+// Makers 会把 dist 再复制到 .edgeone/assets。临时检出目录使用硬链接，
+// 仅在构建时复用不可变 PNG，避免在共享内存盘上多占一整份图库。
+// 普通本地构建仍写入独立副本，不会让输出目录中的编辑改到源文件。
+const ephemeral = root.startsWith('/dev/shm/repo/') || process.env.ATLAS_EPHEMERAL_CHECKOUT === '1';
+let linked=0;
 for (const [file,src] of images) {
   const target=path.join(dest,file);
   fs.mkdirSync(path.dirname(target),{recursive:true});
+  if (ephemeral) {
+    try {
+      fs.linkSync(src,target);
+      linked++;
+      continue;
+    } catch (error) {
+      if (!['EXDEV','EPERM','EOPNOTSUPP','ENOSYS'].includes(error.code)) throw error;
+    }
+  }
   fs.copyFileSync(src,target,fs.constants.COPYFILE_EXCL);
 }
 for (const [file,buf] of pages) {
@@ -91,4 +105,4 @@ for (const [file,buf] of pages) {
   fs.mkdirSync(path.dirname(target),{recursive:true});
   fs.writeFileSync(target,buf,{flag:'wx'});
 }
-console.log(JSON.stringify({version,rev,roles:roles.length,designs:data.rs.length,png:images.size,bytes,max,files:images.size+pages.size,entry:Buffer.byteLength(entry),single:single.length}));
+console.log(JSON.stringify({version,rev,roles:roles.length,designs:data.rs.length,png:images.size,linked,bytes,max,files:images.size+pages.size,entry:Buffer.byteLength(entry),single:single.length}));
