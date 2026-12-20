@@ -1,6 +1,6 @@
-# 表情小铺
+# 今天发什么 1.0
 
-**[打开表情小铺 2.3](https://emote.secmon.cn/)**　·　[GitHub 原站](https://secmon0201.github.io/emote-atlas/)　·　[单独下载图册](https://secmon0201.github.io/emote-atlas/download.html)　·　[下载完整离线包](https://github.com/secmon0201/emote-atlas/archive/refs/heads/main.zip)　·　[网页更新](https://github.com/secmon0201/emote-atlas/commits/main/)
+**[打开《今天发什么》](https://emote.secmon.cn/)**　·　[GitHub 原站](https://secmon0201.github.io/emote-atlas/)　·　[单独下载图册](https://secmon0201.github.io/emote-atlas/download.html)　·　[下载完整离线包](https://github.com/secmon0201/emote-atlas/archive/refs/heads/main.zip)　·　[网页更新](https://github.com/secmon0201/emote-atlas/commits/main/)
 
 **17 位角色 · 1,042 款表情 · 4,168 张透明 PNG**
 在手机或电脑浏览器里搜角色、衣装和梗字，选好就能发。首次打开只会加载屏幕附近的表情。
@@ -36,7 +36,7 @@
 
 **QQ 里自己配字**　点开表情，选「自己配字」，输入文字并选好尺寸。点「生成长按图」，等出现「长按发送或保存」后，长按成品，选「发送给好友」或「保存到本地」。没弹出菜单时，可在 QQ 内点「打开原图」再长按。发送和保存由 QQ 处理，实际选项取决于手机和应用版本。
 
-**谁能看到成品？**　只有主动生成长按图，才会把这张 PNG 传到表情小铺的取图服务。两个在线入口都使用 emote.secmon.cn。链接 10 分钟内有效，拿到链接的人可以查看。到期后服务拒绝读取，后续生成时清理过期的加密数据。已保存或发出的副本不受影响。私密内容请选「仅本机」。恢复原配字或清空文字后直接使用图库原图。
+**谁能看到成品？**　只有主动生成长按图，才会把这张 PNG 传到本站的取图服务。两个在线入口都使用 emote.secmon.cn。链接 10 分钟内有效，拿到链接的人可以查看。到期后服务拒绝读取，后续生成时清理过期的加密数据。已保存或发出的副本不受影响。私密内容请选「仅本机」。恢复原配字或清空文字后直接使用图库原图。
 
 在聊天应用里打开[手机图册](https://secmon0201.github.io/emote-atlas/)，选择版本和尺寸，等表情加载完成。
 
@@ -63,11 +63,11 @@
 | 只存一个网页 | [下载单文件图册](https://secmon0201.github.io/emote-atlas/download.html)，小于 1 MiB。也可以在图册中点「··· → 离线使用 → 只下载图册」。 |
 | 只想留几张 | 在支持离线缓存的浏览器里，点「··· → 离线使用」选图缓存，或下载喜欢的角色。 |
 | 完整离线使用 | 下载[完整离线包](https://github.com/secmon0201/emote-atlas/archive/refs/heads/main.zip)，约 979 MiB。解压后进入 emote-atlas-main 文件夹，双击「表情图册.html」。 |
-| 已有 1.x、2.0 或 2.1 完整包 | 只需将新版「表情图册.html」放在「AI 娘」和「枝江娱乐企划」两个文件夹旁，原来的 4,168 张 PNG 都可以继续用。 |
+| 已有旧版完整包 | 只需将新版「表情图册.html」放在「AI 娘」和「枝江娱乐企划」两个文件夹旁，原来的 4,168 张 PNG 都可以继续用。 |
 
 双击本地 HTML 时，浏览器有时能显示同目录图片，却不能直接读取像素。联网时，配字和拼图会按需取用公开原图。完全离线或需要打包硬盘里的原图时，可用「··· → 离线使用 → 连接本地表情文件夹」，选择包含两个分类目录的那一层。
 
-在线图册与上方两个下载入口随网页更新。[历史版本](https://github.com/secmon0201/emote-atlas/releases)保留当时的附件。
+《今天发什么》从 1.0 重新编号。网址沿用，同一浏览器里的常用和离线图片继续保留。在线图册与上方两个下载入口随网页更新。[历史版本](https://github.com/secmon0201/emote-atlas/releases)保留当时的附件。
 
 ## 按角色找原图
 
