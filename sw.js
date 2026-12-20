@@ -1,5 +1,5 @@
 'use strict';
-const PREFIX='emote-atlas-v2-',SHELL=PREFIX+'shell-255f4c69b5e1db74',VIEWED=PREFIX+'viewed',SAVED=PREFIX+'saved',CONTROL=PREFIX+'config';
+const PREFIX='emote-atlas-v2-',SHELL=PREFIX+'shell-b0fe9f1d854d5b44',VIEWED=PREFIX+'viewed',SAVED=PREFIX+'saved',CONTROL=PREFIX+'config';
 const ROOT=self.registration.scope,HOME=new URL('./',ROOT).href,HTML=new URL('表情图册.html',ROOT).href;
 const ASSETS=['manifest.webmanifest','app-192.svg','app-240.png','app-512.png'].map(x=>new URL(x,ROOT).href);
 const RAW='https://raw.githubusercontent.com/secmon0201/emote-atlas/main/';
@@ -9,7 +9,7 @@ let auto=true,serial=Promise.resolve(),epoch=0;
 const config=caches.open(CONTROL).then(c=>c.match(key)).then(r=>r?r.text():'on').then(v=>auto=v!=='off').catch(()=>{});
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const shell=await caches.open(SHELL);
- const valid=async r=>r.ok&&(await r.clone().text()).includes('name="application-version" content="2.3.0"');
+ const valid=async r=>r.ok&&(await r.clone().text()).includes('name="application-version" content="1.0"');
  let res=await fetch(HOME,{cache:'force-cache'});
  if(!await valid(res))res=await fetch(HOME,{cache:'reload'});
  if(!await valid(res))throw Error('shell unavailable');
@@ -64,7 +64,7 @@ async function documentResponse(req){
    // Do not overwrite a known-good offline shell with a captive portal or a mixed release.
    const text=await r.clone().text();
    if(text.includes('name="application-version"')&&text.includes('id="tray"')){
-    if(text.includes('content="2.3.0"'))await shell.put(slot,r.clone()).catch(()=>{});
+    if(text.includes('content="1.0"'))await shell.put(slot,r.clone()).catch(()=>{});
     return r
    }
   }
