@@ -516,8 +516,9 @@ function updateMountUI(){
 }
 function showGuide(forCopy=null){
  pendingCopy=forCopy;
- $('guideTitle').textContent=forCopy?'启用本地一键复制':'离线使用';
- $('guideLead').textContent=forCopy?'图片在本地，浏览器需要读取权限才能写入剪贴板。选一次解压好的表情文件夹即可继续，也可以直接右键或长按图片复制。':'打开网页就能用。需要离线时，下载完整包并解压，双击「表情图册.html」。已有同名文件夹时，可直接把新版图册放在它们旁边。';
+ const saving=forCopy&&forCopy.action==='save';
+ $('guideTitle').textContent=saving?'另存本地图片':forCopy?'启用本地一键复制':'离线使用';
+ $('guideLead').textContent=saving?'这张图已经在本地。要另存一份，请选中解压后的表情文件夹。也可以关闭此窗口，右键大图另存或点「本地目录」查看原件。':forCopy?'图片在本地，浏览器需要读取权限才能写入剪贴板。选一次解压好的表情文件夹即可继续，也可以直接右键或长按图片复制。':'打开网页就能用。需要离线时，下载完整包并解压，双击「表情图册.html」。已有同名文件夹时，可直接把新版图册放在它们旁边。';
  updateMountUI();if(!$('guide').open)$('guide').showModal()
 }
 function connectFolder(next){
@@ -525,7 +526,8 @@ function connectFolder(next){
  mount=next;resetFiles();updateMountUI();$('guide').close();
  draw(false);
  if($('viewer').open)display(cursor);
- if(job&&next)copyPNG(job.r,job.f,$('viewer').open?$('copyBig'):null,true);
+ if(job&&next&&job.action==='save')savePNG(job.r,job.f,true);
+ else if(job&&next)copyPNG(job.r,job.f,$('viewer').open?$('copyBig'):null,true);
  else notify(mount?'已连接本地表情文件夹':'已断开本地文件夹')
 }
 async function chooseFolder(forceInput=false){
@@ -554,7 +556,7 @@ $('offline').onclick=() => showGuide();
 $('connect').onclick=() => showGuide();
 $('choose').onclick=()=>chooseFolder();
 $('forget').onclick=()=>connectFolder(null);
-let restoreTimer;
+
 function success(button){
  if(!button||!button.isConnected)return;
  if(!button.dataset.base)button.dataset.base=button.id==='copyBig'?'复制图片':'复制';
@@ -588,10 +590,15 @@ async function copyPNG(r,f,button,retried=false){
   notify(retried?'已连接，请再点一次「复制图片」。':'浏览器限制了剪贴板，请允许复制或右键、长按大图复制。',true)
  }finally{clearTimeout(timer)}
 }
-async function savePNG(r,f){
+async function savePNG(r,f,retried=false){
  try{
   const file=await acquire(r,f,true),a=node('a');
-  a.href=file.blob?URL.createObjectURL(file.blob):file.url;
+  if(!file.blob){
+   if(!retried)showGuide({r,f,action:'save'});
+   else notify('此文件夹里没有对应图片，请右键原图另存或重新选择文件夹。',true);
+   return
+  }
+  a.href=URL.createObjectURL(file.blob);
   a.download=r.n+'_'+formats[f]+'_'+r.f;
   document.body.append(a);a.click();a.remove();
   if(file.blob)setTimeout(()=>URL.revokeObjectURL(a.href),30000)
