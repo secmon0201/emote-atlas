@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fcf8f5">
-<meta name="application-version" content="2.2.0">
+<meta name="application-version" content="2.3.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="AI 娘与枝江娱乐企划的 1,042 款表情。查找、复制透明 PNG，或下载整套离线图册。">
 <title>表情小铺 · AI 娘与枝江娱乐企划</title>
@@ -1092,6 +1092,15 @@ main :is(a,button,select,summary,input,textarea){scroll-margin-top:calc(var(--to
 #getPic{display:flex;align-items:center;justify-content:center;flex:1;height:46px;text-decoration:none;white-space:nowrap;padding-inline:10px}
 #getPic[aria-busy=true],#getPic[aria-disabled=true]{opacity:.65;pointer-events:none}
 #finished .saveActions{min-width:0}
+#editorFoot #pressNotice{font-size:12px;line-height:1.5;margin:4px 0 0;color:var(--sub)}
+#editorFoot #editorPress,#pressActions #makePress{flex:1.5;white-space:nowrap}
+#pressActions button{font-size:14px;padding-inline:9px}
+#finished[data-press] #finishedHelp{line-height:1.6;font-size:14px;text-align:center;margin:11px 0 2px;white-space:pre-line}
+#finished[data-press=loading] #outputPic,#finished[data-press=preview] #outputPic{pointer-events:none;-webkit-touch-callout:none}
+#finished[data-press=loading] #outputPic{opacity:.7}
+#finished[data-press=ready] #outputPic{user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default;pointer-events:auto}
+#directPress{display:flex;align-items:center;justify-content:center;min-height:42px;font-size:14px;text-decoration:none;color:var(--wine);margin-top:4px}
+#finished[data-press=ready] .saveActions{align-self:start}
 #finished #sharePic{padding-inline:10px;min-width:0}
 #finished #outputPic{display:block;-webkit-touch-callout:default;touch-action:auto;pointer-events:auto}
 #saveElsewhere{font-size:13px;text-align:center;margin-top:7px}
@@ -1370,9 +1379,11 @@ main :is(a,button,select,summary,input,textarea){scroll-margin-top:calc(var(--to
  <select id="nineBg" aria-label="九宫格背景色"><option value="transparent">透明背景</option><option value="#ffffff">白色背景</option><option value="#fff0f5">樱花粉</option><option value="#ebf3ff">天空蓝</option></select></div>
  <div id="mosaicFoot"></div><button class="linkBtn" id="saveSet">收藏为一套组合</button></div>
 </dialog>
-<dialog class="sheet panel" id="finished" aria-label="保存作品"><div class="between"><h2>保存作品</h2><button class="round dismiss"></button></div><img id="outputPic" alt="导出的 PNG 图片"><p class="hint" id="finishedHelp" role="status">可以右键保存上图，图片只在本机生成。</p>
+<dialog class="sheet panel" id="finished" aria-label="保存作品"><div class="between"><h2 id="finishedTitle">保存作品</h2><button class="round dismiss"></button></div><img id="outputPic" alt="导出的 PNG 图片" referrerpolicy="no-referrer"><p class="hint" id="finishedHelp" role="status">可以右键保存上图，图片只在本机生成。</p>
  <div class="saveActions">
-  <div class="applyRow"><a class="pink" id="getPic" download>下载 PNG</a><button class="outline" id="sharePic">分享图片</button></div>
+  <div id="pressActions" class="applyRow" hidden><button type="button" class="pink" id="makePress" aria-describedby="finishedHelp">生成长按图</button><button type="button" class="outline" id="keepHere">仅本机</button></div>
+  <a id="directPress" class="linkBtn" referrerpolicy="no-referrer" rel="noreferrer" hidden>打开原图</a>
+  <div class="applyRow" id="localActions"><a class="pink" id="getPic" download>下载 PNG</a><button class="outline" id="sharePic">分享图片</button></div>
   <details id="saveElsewhere" hidden>
    <summary>保存失败？换浏览器下载</summary>
    <p class="hint">复制配字链接，粘贴到手机浏览器的地址栏打开，就能下载这张图。链接里含有你写的字，请妥善保管。</p>
@@ -3185,14 +3196,16 @@ function commonFoot(mode){
  const btns=node('div','applyRow');
  const copy=action(androidQQ?'发图':'复制图片',()=>exportMade(mode,androidQQ?'share':'copy'),'pink',androidQQ?'share':'copy');
  const save=action('保存 PNG',()=>exportMade(mode,'save'),'outline','download');
- copy.id=mode+'Copy';save.id=mode+'Save';btns.append(copy,save);root.append(formats,status,btns)
+ copy.id=mode+'Copy';save.id=mode+'Save';btns.append(copy,save);root.append(formats,status,btns);
+ if(single&&pressEditor)setupPressEditor(btns)
 }
 function statusMade(mode,msg='',busy=false,retry=null){
  const st=appState(mode);if(!st)return;
  st.ready=!busy&&!retry;
  const note=$(mode+'Note');note.replaceChildren(document.createTextNode(msg));note.hidden=!msg;
  if(retry)note.append(action(retry.label,retry.handler,'linkBtn'));
- $(mode+'Copy').disabled=$(mode+'Save').disabled=!st.ready
+ $(mode+'Copy').disabled=$(mode+'Save').disabled=!st.ready;
+ if(mode==='editor'&&pressEditor)updatePressEditor(st)
 }
 function renderIssue(mode,err,redo){
  if(!$(mode).open)return;
@@ -3230,7 +3243,8 @@ async function loadEdit(){
  const s=editState;if(!s||!$('editor').open)return;
  const token=++s.index,original=s.quote,format=(original?0:2)+s.fmt;
  s.src=null;statusMade('editor','正在准备原图…',true);
- $('artboard').getContext('2d').clearRect(0,0,$('artboard').width,$('artboard').height);
+ // Reset the backing store as well as the previous 240/512 transform.
+ $('artboard').width=$('artboard').height=s.fmt?512:240;
  try{
   const source=await getArtwork(s.r,format);
   if(s!==editState||s.index!==token||!$('editor').open)return;
@@ -3259,6 +3273,7 @@ function drawEdit(){
 function paintCaption(can,s,lines,size,outline,ink,border='#141724',face='base'){
  can.width=can.height=s.fmt?512:240;
  const ctx=can.getContext('2d',{alpha:true});ctx.scale(can.width/512,can.height/512);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ s.artSide=512;
  if(!lines.length){ctx.drawImage(s.src,0,0,512,512);return size}
  ctx.textBaseline='alphabetic';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineCap='round';
  const family=typefaces[face]||typefaces.base;
@@ -3279,6 +3294,7 @@ function paintCaption(can,s,lines,size,outline,ink,border='#141724',face='base')
  // Reserve space on the chosen side for the label. The source stays square
  // with all four original margins intact, including when the user drags the text.
  const side=s.place==='mid'?512:clamp(512-2*borderY+54,258,512);
+ s.artSide=side;
  ctx.drawImage(s.src,(512-side)/2,s.place==='top'?512-side:0,side,side);
  ctx.save();ctx.translate(x,y);ctx.rotate(rad);ctx.scale(shrink,1);
  const pass=(width,color,dx,dy,fill)=>{
@@ -3332,6 +3348,7 @@ async function exportMade(mode,how){
  const serial=++outputSeq;const valid=()=>outputSeq===serial&&$(mode).open&&state===appState(mode);
  const name=(isEdit?state.r.n+'_'+state.r.id+(state.quote?'_原配字':'_自配字'):'表情九宫格')+'_'+canvas.width+'.png';
  const draft=isEdit&&!state.quote?editorDraft(state):null;
+ const press=isEdit&&pressAvailable?pressInfo(state,draft,how):null;
  const result=isEdit&&state.quote?readableFile(state.r,state.fmt).then(f=>f.blob):canvasStore(canvas);
  try{
   if(how==='copy'&&clipboardCapable()){
@@ -3342,14 +3359,14 @@ async function exportMade(mode,how){
    // Embedded chats may hand a temporary blob: link to another downloader.
    // Prepare the real image first and let the user tap the actual link.
    if(!chatWebView)blobDownload(blob,name);
-   if(onPhone)showFinished(blob,name,draft);
+   if(onPhone)showFinished(blob,name,draft,press);
    return
   }
   if(how==='share'){
    const data=shareData({blob},{n:isEdit?'自配字':'九宫格',id:String(canvas.width)},state.fmt);
    if(data)try{await navigator.share(data);return}catch(e){if(e.name==='AbortError')return}
   }
-  showFinished(blob,name,draft)
+  showFinished(blob,name,draft,press)
  }catch{if(valid())notify('图片尚未生成，请稍后再试',true)}
 }
 function refreshGridChoices(reset=true){
@@ -3486,13 +3503,14 @@ async function openDraft(){
  try{
   const blob=await canvasStore($('artboard'));
   if(current===editState&&current.ready&&$('editor').open&&JSON.stringify(editorDraft(current))===JSON.stringify(live)){
-   showFinished(blob,name,values)
+   showFinished(blob,name,values,pressAvailable?pressInfo(current,values,'preview'):null)
   }
  }catch{notify('已还原配字，请点「保存 PNG」重试。',true)}
 }
 let saveEpoch=0;
 function clearFinished(){
  saveEpoch++;
+ clearPress();
  if(finishedURL)URL.revokeObjectURL(finishedURL);
  finishedURL='';
  const img=$('outputPic'),save=$('getPic');
@@ -3522,7 +3540,7 @@ function enableDraftTransfer(draft,valid){
   }
  }
 }
-function showFinished(blob,name,draft=null){
+function showFinished(blob,name,draft=null,press=null){
  clearFinished();
  const seq=saveEpoch,valid=()=>seq===saveEpoch&&$('finished').open;
  const help=$('finishedHelp'),save=$('getPic'),share=$('sharePic'),img=$('outputPic');
@@ -3539,7 +3557,7 @@ function showFinished(blob,name,draft=null){
  openPanel('finished');
  // Keep the PNG bytes unchanged, including transparency. Avoid base64 work
  // for regular browsers and large mosaics in memory-constrained WebViews.
- if(chatWebView&&blob.size<=4*1024*1024&&typeof FileReader==='function'){
+ if(chatWebView&&!press&&blob.size<=4*1024*1024&&typeof FileReader==='function'){
   save.setAttribute('aria-disabled','true');
   const file=new FileReader();
   img.onerror=fallback;file.onerror=file.onabort=fallback;
@@ -3578,7 +3596,165 @@ function showFinished(blob,name,draft=null){
   }finally{if(valid())save.removeAttribute('aria-busy')}
  };
  save.removeAttribute('aria-busy');
- enableDraftTransfer(draft,valid)
+ if(press)mountPress({press,blob,name,valid,localURL:url});
+ else enableDraftTransfer(draft,valid)
+}
+
+// A chat downloader may fetch an <img> from outside this page. Offer a real
+// HTTPS PNG only after an explicit tap. No automatic requests for text entry,
+// search, visiting a draft, restoring the original, or using the offline HTML.
+const pressHost='https://emote.secmon.cn';
+const pressAvailable=onPhone&&!loc&&(location.origin===pressHost||
+ (location.origin==='https://secmon0201.github.io'&&location.pathname.startsWith('/emote-atlas/')))&&
+ (chatWebView||/\bV1_(?:AND|IOS)_SQ_/i.test(ua));
+const pressEditor=pressAvailable&&(androidQQ||/\b(?:QQ|QQIntl|QQBuild|QQTheme|TIM|Qzone)\/|\bV1_(?:AND|IOS)_SQ_/i.test(ua));
+const pressNotice='生成长按图会把成品上传到本站，10 分钟内有链接的人可看。';
+let stopPress=null;
+function setupPressEditor(row){
+ const note=node('p','hint',pressNotice);note.id='pressNotice';note.hidden=true;
+ const button=action('生成长按图',()=>exportMade('editor','press'),'pink');
+ button.id='editorPress';button.disabled=true;
+ row.before(note);row.prepend(button);
+ $('editorCopy').hidden=true;
+ $('editorSave').replaceChildren(document.createTextNode('仅本机'));
+ $('editorSave').setAttribute('aria-label','仅本机');$('editorSave').title='仅在本机处理，不上传';
+}
+function updatePressEditor(st){
+ const b=$('editorPress'),custom=!st.quote&&!!textLines().length;
+ b.disabled=!st.ready;
+ const label=custom?'生成长按图':'查看原图';
+ b.textContent=label;b.setAttribute('aria-label',label);b.title=label;
+ $('pressNotice').hidden=!st.ready||!custom;
+ if(custom)b.setAttribute('aria-describedby','pressNotice');
+ else b.removeAttribute('aria-describedby');
+}
+function pressCard(r,side,place){return r.id+'.'+Math.round(side*10)+'.'+(place==='top'?1:0)}
+function pressInfo(st,draft,how){
+ if(pressEditor&&how==='save')return {local:true};
+ if(!draft||!draft[2].trim())return {direct:imageSources(rel(st.r,(st.quote?0:2)+st.fmt),!!st.fmt)[0]};
+ return {card:pressCard(st.r,st.artSide,st.place),send:how==='press'};
+}
+function clearPress(){
+ if(stopPress)stopPress();
+ stopPress=null;
+ const sheet=$('finished'),direct=$('directPress');
+ delete sheet.dataset.press;
+ $('finishedTitle').textContent='保存作品';
+ $('pressActions').hidden=direct.hidden=true;direct.removeAttribute('href');
+ $('localActions').hidden=false;
+ $('makePress').onclick=$('keepHere').onclick=null;
+ $('outputPic').alt='导出的 PNG 图片'
+}
+function mountPress({press,blob,valid,localURL}){
+ const sheet=$('finished'),title=$('finishedTitle'),help=$('finishedHelp'),make=$('makePress'),keep=$('keepHere');
+ const actions=$('pressActions'),local=$('localActions'),direct=$('directPress');
+ let img=$('outputPic'),active=true,rev=0,controller=null,timeout=0,expiry=0,until=0,remote='',pending=null;
+ const alive=()=>active&&valid();
+ function cancel(){
+  rev++;clearTimeout(timeout);clearTimeout(expiry);controller?.abort();controller=null;
+  if(pending){pending.onload=pending.onerror=null;pending.removeAttribute('src');pending=null}
+ }
+ stopPress=()=>{
+  active=false;cancel();document.removeEventListener('visibilitychange',checkTime);
+  window.removeEventListener('pageshow',checkTime);remote=''
+ };
+ function view(mode,heading,hint){
+  sheet.dataset.press=mode;title.textContent=heading;help.textContent=hint;
+  local.hidden=mode!=='local';
+  actions.hidden=mode==='ready'||mode==='local';
+  make.hidden=mode==='loading';make.disabled=false;
+  direct.hidden=mode!=='ready';
+  if(direct.hidden)direct.removeAttribute('href');
+  sheet.scrollTop=0;
+ }
+ function preview(message='',button='生成长按图'){
+  cancel();if(img.src!==localURL)img.src=localURL;
+  img.alt='本机配字预览';
+  view('preview','保存作品',message||pressNotice);
+  make.textContent=button;
+ }
+ function here(){
+  cancel();if(img.src!==localURL)img.src=localURL;
+  img.alt='仅本机的导出图片';
+  view('local','仅本机保存','已保留本机预览。部分聊天应用不支持直接下载。')
+ }
+ function checkTime(){
+  if(!alive()||!until||Date.now()<until)return;
+  until=0;remote='';
+  preview('临时链接已失效，作品还在本机。'+pressNotice,'重新生成长按图')
+ }
+ function load(src,seq){
+  if(!alive()||rev!==seq)return;
+  const candidate=pending=new Image();
+  candidate.id='outputPic';candidate.alt='长按图片发送给好友或保存到本地';
+  candidate.referrerPolicy='no-referrer';
+  const bad=()=>{
+   if(!alive()||rev!==seq)return;
+   if(press.direct){here();return}
+   preview('图片暂时没加载出来，作品还在本机。','重新加载图片')
+  };
+  candidate.onerror=bad;
+  candidate.onload=()=>{
+   if(!alive()||rev!==seq)return;
+   if(![240,512].includes(candidate.naturalWidth)||candidate.naturalHeight!==candidate.naturalWidth){bad();return}
+   clearTimeout(timeout);
+   if(until&&Date.now()>=until){checkTime();return}
+   // Keep the loaded HTTPS element itself. No canvas, data URL, overlay or
+   // long-press handler sits between the native QQ menu and the PNG.
+   pending=null;candidate.onload=candidate.onerror=null;
+   img.replaceWith(candidate);img=candidate;
+   view('ready',until?'长按发送或保存':'原图',until?'长按图片，选「发送给好友」或「保存到本地」\n临时链接 10 分钟内有效':'长按图片，选择「发送给好友」或「保存到本地」。');
+   direct.href=src;
+   if(until)expiry=setTimeout(checkTime,Math.max(0,until-Date.now())+20);
+  };
+  timeout=setTimeout(bad,18000);candidate.src=src
+ }
+ async function start(){
+  if(!alive()||sheet.dataset.press==='loading')return;
+  cancel();const seq=rev;
+  view('loading','准备图片','正在加载图片，请稍候…');
+  if(press.direct){load(press.direct,seq);return}
+  if(remote&&until>Date.now()+3000){load(remote,seq);return}
+  if(remote){remote='';until=0;preview('临时链接已失效。'+pressNotice,'重新生成长按图');return}
+  if(!press.card||navigator.onLine===false){preview('当前离线，图片还在本机。联网后可再试。'+pressNotice);return}
+  if(blob.size>1100000){here();return}
+  const sent=Date.now();
+  controller=new AbortController();
+  timeout=setTimeout(()=>controller?.abort(),24000);
+  let issue='暂时没连上取图服务，请稍后再试。';
+  try{
+   const png=await new Promise((ok,bad)=>{
+    const file=new FileReader();
+    file.onload=()=>ok(String(file.result).split(',')[1]);
+    file.onerror=file.onabort=bad;file.readAsDataURL(blob)
+   });
+   if(!alive()||rev!==seq)return;
+   const result=await fetch(pressHost+'/press/new',{
+    method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({card:press.card,png}),signal:controller.signal
+   });
+   if(!alive()||rev!==seq)return;
+   if(!result.ok){
+    if(result.status===429)issue='生成太频繁，请等一分钟再试。';
+    if([400,413,422].includes(result.status))issue='这张图暂时无法生成长按图，请换一张底图或调整文字位置。';
+    throw Error('press');
+   }
+   const data=await result.json();
+   if(!alive()||rev!==seq)return;
+   if(typeof data.path!=='string'||!/^\/press\/\d{13}-[a-zA-Z0-9_-]{43}\.png$/.test(data.path)||
+      !Number.isInteger(data.validForMs)||data.validForMs<30000||data.validForMs>600000)throw Error('invalid');
+   clearTimeout(timeout);controller=null;
+   remote=pressHost+data.path;until=sent+data.validForMs;
+   load(remote,seq);
+  }catch(e){
+   if(alive()&&rev===seq)preview(issue+pressNotice,'重新生成长按图')
+  }
+ }
+ keep.onclick=here;make.onclick=start;
+ document.addEventListener('visibilitychange',checkTime);window.addEventListener('pageshow',checkTime);
+ if(press.local)here();
+ else if(press.direct||press.send)start();
+ else preview()
 }
 
 // The lightweight catalog stores only text & IDs. Decode at most three sources
@@ -3667,12 +3843,16 @@ function describeStory(state){
   note.append(action('重试',redo,'linkBtn'));
   if(loc)note.append(action('连接本地图库',()=>offerFolder(redo),'linkBtn'));return
  }
- note.textContent=state.busy?'正在整理 9 张图…':onPhone?'长按发图或保存，轻点可以改字':clipboardCapable()?'点击图片改字，点下方按钮直接复制':'点击图片改字，或用下方按钮保存'
+ note.textContent=state.busy?'正在整理 9 张图…':pressEditor?'点「发图」生成长按图，点图片可以改字':onPhone?'长按发图或保存，轻点可以改字':clipboardCapable()?'点击图片改字，点下方按钮直接复制':'点击图片改字，或用下方按钮保存'
 }
 function storyFilename(t,size){return t.r.n+'_'+t.text+'_'+size+'.png'}
 async function useStory(state,t){
  if(!t.blob||!storyLive(state))return;
  const name=storyFilename(t,state.fmt?512:240);
+ if(pressEditor){
+  showFinished(t.blob,name,baseDraft(t.r,state.fmt,t.text),{card:pressCard(t.r,t.artSide,'bottom')});
+  return
+ }
  if(onPhone&&navigator.share&&navigator.canShare&&typeof File==='function'){
   try{
    const data={files:[new File([t.blob],name,{type:'image/png'})]};
@@ -3689,6 +3869,7 @@ async function makeStoryTile(state,t){
  const img=await getArtwork(t.r,state.fmt+2);if(!storyLive(state))return;
  const can=node('canvas'),s={src:img,fmt:state.fmt,x:256,y:450,place:'bottom'};
  paintCaption(can,s,[t.text],captionSize(t.text),6,newColor(t.r));
+ t.artSide=s.artSide;
  const blob=await canvasStore(can);if(!storyLive(state))return;
  const result=node('img');t.url=result.src=URL.createObjectURL(blob);
  result.alt=t.r.n+' · '+t.text;result.draggable=!onPhone;
