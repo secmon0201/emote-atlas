@@ -1,5 +1,5 @@
 'use strict';
-const PREFIX='emote-atlas-v2-',SHELL=PREFIX+'shell-b45aee12251acbb7',VIEWED=PREFIX+'viewed',SAVED=PREFIX+'saved',CONTROL=PREFIX+'config';
+const PREFIX='emote-atlas-v2-',SHELL=PREFIX+'shell-979633d3e3ecf817',VIEWED=PREFIX+'viewed',SAVED=PREFIX+'saved',CONTROL=PREFIX+'config';
 const ROOT=self.registration.scope,HOME=new URL('./',ROOT).href,HTML=new URL('表情图册.html',ROOT).href;
 const ASSETS=['manifest.webmanifest','app-192.svg','app-240.png','app-512.png'].map(x=>new URL(x,ROOT).href);
 const RAW='https://raw.githubusercontent.com/secmon0201/emote-atlas/main/';
@@ -9,7 +9,7 @@ let auto=true,serial=Promise.resolve(),epoch=0;
 const config=caches.open(CONTROL).then(c=>c.match(key)).then(r=>r?r.text():'on').then(v=>auto=v!=='off').catch(()=>{});
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const shell=await caches.open(SHELL);
- const valid=async r=>r.ok&&(await r.clone().text()).includes('name="application-version" content="2.0.0"');
+ const valid=async r=>r.ok&&(await r.clone().text()).includes('name="application-version" content="2.1.0"');
  let res=await fetch(HOME,{cache:'force-cache'});
  if(!await valid(res))res=await fetch(HOME,{cache:'reload'});
  if(!await valid(res))throw Error('shell unavailable');
@@ -55,6 +55,7 @@ function validImage(href){
  try{return /^(AI 娘|枝江娱乐企划)\/[^/]+\/(配字|无字)_(240x240|512x512)\/[^/]+\.png$/.test(decodeURIComponent(path))}catch{return false}
 }
 async function documentResponse(req){
+ const slot=new URL(req.url).pathname===new URL(HTML).pathname?HTML:HOME;
  const shell=await caches.open(SHELL);
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4500);
  try{
@@ -63,12 +64,29 @@ async function documentResponse(req){
    // Do not overwrite a known-good offline shell with a captive portal or a mixed release.
    const text=await r.clone().text();
    if(text.includes('name="application-version"')&&text.includes('id="tray"')){
-    if(text.includes('content="2.0.0"'))await shell.put(HOME,r.clone()).catch(()=>{});
+    if(text.includes('content="2.1.0"'))await shell.put(slot,r.clone()).catch(()=>{});
     return r
    }
   }
  }catch{}finally{clearTimeout(timer)}
- return (await shell.match(HOME))||Response.error()
+ return (await shell.match(slot))||Response.error()
+}
+// On a normal navigation give a fresh response a short head start.
+// If connectivity is slow, show the last validated page, and allow the
+// background request to finish. Explicit file downloads remain network-first.
+function serveNavigation(ev,url){
+ const req=ev.request;
+ const fresh=documentResponse(req);
+ if(req.mode!=='navigate'||url===HTML||req.cache==='reload'){
+  ev.respondWith(fresh);return
+ }
+ ev.waitUntil(fresh.then(()=>undefined,()=>undefined));
+ ev.respondWith((async()=>{
+  const local=await caches.match(HOME,{cacheName:SHELL,ignoreVary:true}).catch(()=>null);
+  if(!local?.ok)return fresh;
+  const race=await Promise.race([fresh.catch(()=>null),new Promise(resolve=>setTimeout(resolve,140))]);
+  return race?.ok?race:local
+ })())
 }
 async function trim(c){
  const keys=await c.keys();
@@ -99,8 +117,8 @@ function pngResponse(e,url){
 self.addEventListener('fetch',ev=>{
  const req=ev.request;if(req.method!=='GET'||req.headers.has('range'))return;
  const url=new URL(req.url);url.search='';url.hash='';
- if([HOME,HTML,HOME+'index.html'].includes(url.href)){ev.respondWith(documentResponse(req));return}
- if(ASSETS.includes(url.href)){
+ if([HOME,HTML,HOME+'index.html'].includes(url.href)){serveNavigation(ev,url.href);return}
+ if(ASSETS.includes(url.href)||url.href.startsWith(ROOT+'portraits/')&&/^[0-9a-f]{14}\.webp$/.test(url.href.slice((ROOT+'portraits/').length))){
   ev.respondWith((async()=>{
    const c=await caches.open(SHELL),hit=await c.match(url.href);if(hit)return hit;
    const r=await fetch(req);if(r.ok)await c.put(url.href,r.clone()).catch(()=>{});return r
