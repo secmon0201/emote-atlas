@@ -1,6 +1,6 @@
 # 表情小铺
 
-**[打开表情小铺 2.2](https://emote.secmon.cn/)**　·　[GitHub 原站](https://secmon0201.github.io/emote-atlas/)　·　[单独下载图册](https://secmon0201.github.io/emote-atlas/download.html)　·　[下载完整离线包](https://github.com/secmon0201/emote-atlas/archive/refs/heads/main.zip)　·　[网页更新](https://github.com/secmon0201/emote-atlas/commits/main/)
+**[打开表情小铺 2.3](https://emote.secmon.cn/)**　·　[GitHub 原站](https://secmon0201.github.io/emote-atlas/)　·　[单独下载图册](https://secmon0201.github.io/emote-atlas/download.html)　·　[下载完整离线包](https://github.com/secmon0201/emote-atlas/archive/refs/heads/main.zip)　·　[网页更新](https://github.com/secmon0201/emote-atlas/commits/main/)
 
 **17 位角色 · 1,042 款表情 · 4,168 张透明 PNG**
 在手机或电脑浏览器里搜角色、衣装和梗字，选好就能发。首次打开只会加载屏幕附近的表情。
@@ -28,13 +28,15 @@
 - **斗图和拼图**　点右上角「···」开启斗图模式，或选择「拼九宫格」，选好 9 张后可交换位置、保存图片或收藏成组合。
 - **按需下载**　「··· → 打包下载」可选角色、衣装、常用或当前筛选结果，下载前能看到预计大小。
 
-联网时可以直接配字和拼图。图册按需取用原图，在浏览器里完成合成，不上传你输入的文字或本地图片。
+图册按需取用原图，在浏览器里完成配字和拼图。搜索、编辑、点「仅本机」和打开配字链接都不会上传成品。
 
 在电脑上按 `/` 可快速搜索，大图模式下可用左右方向键翻页。预览底色不会写进图片。
 
 ## 手机里怎么发？
 
-**在 QQ 里保存自己配字的图片**　改完字点「保存 PNG」，再点成品页的「下载 PNG」或「保存到文件」。如果 QQ 保存失败，展开「QQ 保存失败？换浏览器下载」，把配字链接粘贴到手机浏览器地址栏打开，再下载。链接包含可还原的文字和样式，请妥善保管。换设备后字体可能略有不同。
+**QQ 里自己配字**　点开表情，选「自己配字」，输入文字并选好尺寸。点「生成长按图」，等出现「长按发送或保存」后，长按成品，选「发送给好友」或「保存到本地」。没弹出菜单时，可在 QQ 内点「打开原图」再长按。发送和保存由 QQ 处理，实际选项取决于手机和应用版本。
+
+**谁能看到成品？**　只有主动生成长按图，才会把这张 PNG 传到表情小铺的取图服务。两个在线入口都使用 emote.secmon.cn。链接 10 分钟内有效，拿到链接的人可以查看。到期后服务拒绝读取，后续生成时清理过期的加密数据。已保存或发出的副本不受影响。私密内容请选「仅本机」。恢复原配字或清空文字后直接使用图库原图。
 
 在聊天应用里打开[手机图册](https://secmon0201.github.io/emote-atlas/)，选择版本和尺寸，等表情加载完成。
 
